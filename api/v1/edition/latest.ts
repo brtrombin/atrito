@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from '../../../server/supabase';
-import { authenticatedUser } from '../../../server/auth';
-import { adminClient } from '../../../server/supabase';
+import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
+import { authenticatedUser } from '../../../server/auth.js';
+import { adminClient } from '../../../server/supabase.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET') {
