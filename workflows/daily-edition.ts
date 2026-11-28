@@ -157,18 +157,23 @@ async function loadContext(issueDate: string): Promise<Context> {
   return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, personalEvents, excludedUrls, recoverableArticles };
 }
 
-async function createResearchTask(issueDate: string): Promise<string> {
+async function createResearchTask(issueDate: string, editorialProfile: string): Promise<string> {
   'use step';
   // This request deliberately contains no personal calendar, event-radar, rating, history, or profile data.
   const apiKey = process.env.PARALLEL_API_KEY;
   if (!apiKey) throw new FatalError('Parallel API is not configured.');
+  const profile = editorialProfile.trim().slice(0, 8000);
+  const profile = editorialProfile.trim().slice(0, 8000);
   const prompt = [
     `Prepare a current daily magazine issue for ${issueDate} (America/Sao_Paulo), based only on public web sources.`,
-    'Return two current, consequential news stories about Rio Grande do Sul; two about Brazil; two about Latin America; two about the rest of the world; and at least three substantial essays. Prefer essays published within 72 hours, otherwise within 42 days.',
-    'The package should balance public-interest news with culture: exhibitions, books, music, festivals, film, labor, rights, politics, environment, history, ideas and science. Avoid crime briefs and low-impact incidents. Verify dates and direct publisher URLs. Do not duplicate stories.',
-    'For each story, provide an original 250–350 word Portuguese editorial reconstruction, not copied or near-verbatim prose. Explain context, evidence, stakes and uncertainty. Translate title and body into Brazilian Portuguese while retaining original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
-    'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
-    'The opening is one concise, natural Portuguese editorial paragraph based only on the articles you return. Do not use Markdown, links, bullet points, headings, or mention items not included in articles.',
+    'Return exactly two current, consequential news stories about Rio Grande do Sul; two about Brazil; two about Latin America; two about the rest of the world; and at least three substantial essays. Do not satisfy a quota with duplicate coverage of the same event. Prefer essays published within 72 hours, otherwise within 42 days.',
+    'EDITORIAL PROFILE FROM THE READER: ' + (profile || 'No profile text is available. Use the stated editorial direction below.'),
+    'Use the profile to guide topic selection, not to repeat personal information. Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
+    'The issue should balance politics and public-interest reporting with culture: books, exhibitions, music, festivals, film, visual arts, ideas, history, science, labor and rights. Prefer cultural reporting with real public significance. Avoid crime briefs, routine official announcements, low-impact incidents, and generic economic updates unless there is a clear consequence for people.',
+    'Verify publication dates, event dates, direct publisher URLs, names, figures and the status of events or decisions. Do not duplicate stories. If the source date is unclear, say so rather than presenting the item as fresh.',
+    'For each story, provide an original 250–350 word Portuguese editorial reconstruction, not copied or near-verbatim prose. Explain the event or argument, context, evidence, who is affected, stakes and uncertainty. Translate title and body into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
+    'The opening must be one concise editorial paragraph of 60–90 words in natural Brazilian Portuguese. It should name the strongest concrete subjects actually returned, explain why they matter together only where a real connection exists, and give the reader a clear sense of this edition. Avoid abstract slogans and generic AI phrases such as “ampliam a conversa”, “disputam o futuro”, “um mosaico de”, or “no centro do debate”. Do not list every headline. Do not use Markdown, links, bullets, headings, or mention items absent from the returned articles.',
+    'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Prioritize exhibitions, openings, fairs, festivals, screenings, live music and public cultural programs. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
   ].join('\n\n');
   const output_schema = {
     type: 'json', json_schema: {
@@ -368,7 +373,8 @@ async function publishEdition(context: Context, result: { output?: { content?: E
 export async function dailyEditionWorkflow(issueDate: string) {
   'use workflow';
   const context = await loadContext(issueDate);
-  const taskId = await createResearchTask(issueDate);
+  const profile = context.preferences && typeof context.preferences === 'object' ? (context.preferences as Record<string, unknown>).editorial_profile : '';
+  const taskId = await createResearchTask(issueDate, typeof profile === 'string' ? profile : '');
   for (let attempt = 0; attempt < 120; attempt++) {
     await sleep('30s');
     const status = await readTaskStatus(taskId);
