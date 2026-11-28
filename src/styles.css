@@ -58,6 +58,12 @@ h1 em { color: var(--acid); font-weight: 600; }
 .story h3 svg { margin-left: 8px; vertical-align: middle; color: var(--red); }
 .original-title { color: var(--muted); font-style: italic; }
 .story-summary { max-width: 760px; font-size: 17px; line-height: 1.7; color: #d7d3ca; }
+.story-rating { display: flex; align-items: center; gap: 7px; margin-top: 22px; }
+.story-rating > span { margin-right: 8px; color: var(--muted); font: 10px 'DM Mono',monospace; letter-spacing: .1em; }
+.story-rating button { display: grid; place-items: center; min-width: 30px; min-height: 30px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
+.story-rating button:hover, .story-rating button:focus-visible { border-color: var(--acid); color: var(--acid); outline: 2px solid transparent; }
+.story-rating button.selected { border-color: var(--acid); color: var(--acid); }
+.story-rating button:disabled { cursor: wait; opacity: .6; }
 footer { display: flex; justify-content: space-between; gap: 16px; color: var(--muted); padding: 30px 0 48px; border-top: 1px solid var(--line); }
 @media (max-width: 700px) {
   .shell { padding: 0 20px; }
