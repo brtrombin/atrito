@@ -43,6 +43,12 @@ type PersonalEvent = {
   notes?: string | null;
 };
 
+type DashboardMetrics = {
+  weather: { temperature: number; low: number; high: number; rain: number; uv: number; code: number; updated_at: string } | null;
+  dollar: { sell: number; reference_date: string } | null;
+  ibovespa: { points: number; change: number; updated_at: string } | null;
+};
+
 type Edition = {
   issue_date: string;
   intro: string;
@@ -64,6 +70,7 @@ function timeLabel(value?: string | null) {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
+  const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
@@ -92,6 +99,20 @@ export default function App() {
       listener.subscription.unsubscribe();
     };
   }, []);
+
+  useEffect(() => {
+    if (!session?.access_token) return;
+    let active = true;
+    fetch('/api/v1/dashboard/metrics', {
+      headers: { Authorization: 'Bearer ' + session.access_token },
+      cache: 'no-store',
+    }).then(async response => {
+      if (!response.ok) throw new Error('metrics');
+      return response.json() as Promise<DashboardMetrics>;
+    }).then(data => { if (active) setMetrics(data); })
+      .catch(() => { if (active) setMetrics(null); });
+    return () => { active = false; };
+  }, [session?.access_token]);
 
   useEffect(() => {
     if (!session?.access_token) return;
@@ -198,6 +219,33 @@ export default function App() {
         )}
         {notice && <p className="notice" role="status">{notice}</p>}
       </section>
+
+      {session && <section className="dashboard" aria-label="Painel do dia">
+        {metrics?.weather && (metrics.weather.code >= 95 || (metrics.weather.rain >= 70 && metrics.weather.code >= 80)) &&
+          <div className="weather-alert" role="status">ALERTA DE TEMPESTADE <span>·</span> Previsão de trovoadas em Porto Alegre; confira os avisos oficiais.</div>}
+        <div className="dashboard-grid">
+          <article className="metric-card weather-card">
+            <p className="metric-label">PORTO ALEGRE · AGORA</p>
+            {metrics?.weather ? <>
+              <strong className="metric-main">{Math.round(metrics.weather.temperature)}°</strong>
+              <p className="metric-detail">MÍN {Math.round(metrics.weather.low)}° <span>·</span> MÁX {Math.round(metrics.weather.high)}°</p>
+              <p className="metric-detail">CHUVA {Math.round(metrics.weather.rain)}% HOJE</p>
+            </> : <p className="metric-unavailable">Tempo indisponível</p>}
+          </article>
+          <article className="metric-card uv-card">
+            <p className="metric-label">ÍNDICE UV</p>
+            {metrics?.weather ? <><strong className="metric-main">{metrics.weather.uv.toFixed(0)}</strong><p className="metric-detail">{metrics.weather.uv >= 8 ? 'MUITO ALTO' : metrics.weather.uv >= 6 ? 'ALTO' : 'MODERADO'}</p></> : <p className="metric-unavailable">—</p>}
+          </article>
+          <article className="metric-card dollar-card">
+            <p className="metric-label">DÓLAR · PTAX VENDA</p>
+            {metrics?.dollar ? <><strong className="metric-main">R$ {metrics.dollar.sell.toFixed(2).replace('.', ',')}</strong><p className="metric-detail">BCB · {dateLabel(metrics.dollar.reference_date)}</p></> : <p className="metric-unavailable">Cotação indisponível</p>}
+          </article>
+          <article className="metric-card ibov-card">
+            <p className="metric-label">IBOVESPA</p>
+            {metrics?.ibovespa ? <><strong className="metric-main">{Math.round(metrics.ibovespa.points).toLocaleString('pt-BR')}</strong><p className="metric-detail">{metrics.ibovespa.change > 0 ? '+' : ''}{metrics.ibovespa.change.toFixed(2).replace('.', ',')}% · B3</p></> : <p className="metric-unavailable">Referência indisponível</p>}
+          </article>
+        </div>
+      </section>}
 
       {edition && <section className="agenda-board" aria-label="Agenda pessoal e cultural">
         <div className="agenda-title"><CalendarDays size={19} /><h2>Hoje &amp; no radar</h2><span>AGENDA</span></div>
