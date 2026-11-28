@@ -113,6 +113,8 @@ export default function App() {
   const [openFullTextId, setOpenFullTextId] = useState<string | null>(null);
   const [speakingStory, setSpeakingStory] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshDialogOpen, setRefreshDialogOpen] = useState(false);
+  const [refreshPassword, setRefreshPassword] = useState('');
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -245,8 +247,9 @@ export default function App() {
     }
   }
 
-  async function refreshEdition() {
-    if (!session?.access_token || refreshing) return;
+  async function refreshEdition(event: FormEvent) {
+    event.preventDefault();
+    if (!session?.access_token || refreshing || !refreshPassword) return;
     const previousPublishedAt = edition?.published_at ?? null;
     const previousTimestamp = previousPublishedAt ? Date.parse(previousPublishedAt) : 0;
     setRefreshing(true);
@@ -254,13 +257,20 @@ export default function App() {
     try {
       const response = await fetch('/api/v1/edition/refresh', {
         method: 'POST',
-        headers: { Authorization: 'Bearer ' + session.access_token },
+        headers: { Authorization: 'Bearer ' + session.access_token, 'content-type': 'application/json' },
+        body: JSON.stringify({ password: refreshPassword }),
       });
+      if (response.status === 401) {
+        setNotice('Senha incorreta. A edição atual continua disponível.');
+        return;
+      }
       if (response.status === 409) {
         setNotice('A apuração desta edição já está em andamento. Vou acompanhar a publicação.');
       } else if (!response.ok) {
         throw new Error('refresh');
       }
+      setRefreshDialogOpen(false);
+      setRefreshPassword('');
 
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
       for (let attempt = 0; attempt < 60; attempt++) {
@@ -290,7 +300,8 @@ export default function App() {
       setNotice('A apuração ainda não terminou. A edição anterior continua disponível; tente novamente em alguns minutos.');
     } catch {
       setNotice('Não consegui iniciar a atualização agora. A edição anterior continua disponível.');
-    } finally {
+      } finally {
+      setRefreshPassword('');
       setRefreshing(false);
     }
   }
@@ -341,7 +352,7 @@ export default function App() {
       <header className="masthead">
         <a className="wordmark" href="/" aria-label="Atrito, início">ATRITO<span>•</span></a>
         <span className="edition-mark">JORNAL DE LEITURA · PORTO ALEGRE</span>
-        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <div className="masthead-actions"><button className="shelf-toggle" type="button" aria-pressed={activeShelf === 'edition'} onClick={() => setActiveShelf('edition')}>EDIÇÃO</button><button className="shelf-toggle" type="button" aria-pressed={activeShelf === 'saved'} onClick={() => setActiveShelf('saved')}>GUARDADOS {savedArticles.length > 0 && <span>{savedArticles.length}</span>}</button><button className="refresh-button" type="button" onClick={refreshEdition} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'APURANDO' : 'ATUALIZAR'}</button></div>}
+        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <div className="masthead-actions"><button className="shelf-toggle" type="button" aria-pressed={activeShelf === 'edition'} onClick={() => setActiveShelf('edition')}>EDIÇÃO</button><button className="shelf-toggle" type="button" aria-pressed={activeShelf === 'saved'} onClick={() => setActiveShelf('saved')}>GUARDADOS {savedArticles.length > 0 && <span>{savedArticles.length}</span>}</button><button className="refresh-button" type="button" onClick={() => { setNotice(''); setRefreshDialogOpen(true); }} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'APURANDO' : 'ATUALIZAR'}</button></div>}
       </header>
 
       <section className="opening">
@@ -462,6 +473,20 @@ export default function App() {
           </article>;
         })}
       </section>}
+
+      {refreshDialogOpen && <div className="refresh-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !refreshing) setRefreshDialogOpen(false); }}>
+        <form className="refresh-dialog" role="dialog" aria-modal="true" aria-labelledby="refresh-dialog-title" onSubmit={refreshEdition}>
+          <p className="metric-label">NOVA APURAÇÃO</p>
+          <h2 id="refresh-dialog-title">Gerar outra edição?</h2>
+          <p>A edição automática sai uma vez por dia. Para iniciar uma nova pesquisa agora, confirme com a senha de acesso.</p>
+          <label htmlFor="refresh-password">Senha</label>
+          <input id="refresh-password" type="password" autoComplete="current-password" value={refreshPassword} onChange={event => setRefreshPassword(event.target.value)} autoFocus required />
+          <div className="refresh-dialog-actions">
+            <button type="button" onClick={() => { setRefreshDialogOpen(false); setRefreshPassword(''); }} disabled={refreshing}>CANCELAR</button>
+            <button type="submit" disabled={refreshing || !refreshPassword}>{refreshing ? 'APURANDO…' : 'GERAR EDIÇÃO'}</button>
+          </div>
+        </form>
+      </div>}
 
       <footer><span>ATRITO · REVISTA MATINAL</span><span>FEITO PARA LER COM ATENÇÃO</span></footer>
     </main>
