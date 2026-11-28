@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { timingSafeEqual } from 'node:crypto';
 import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
 import { adminClient } from '../../../server/supabase.js';
+import { deriveSupabasePassword } from '../../../server/shared-auth.js';
 
 function matchesSharedPassword(supplied: string, expected: string) {
   const left = Buffer.from(supplied);
@@ -46,19 +47,21 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
 
   try {
     const admin = adminClient();
+    const supabaseServerKey = process.env.VITE_SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY || '';
+    const supabasePassword = deriveSupabasePassword(sharedEmail, sharedPassword, supabaseServerKey);
     const { data: page, error: listError } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (listError) throw listError;
     let account = page.users.find(user => user.email?.toLowerCase() === sharedEmail);
     if (!account) {
       const { data, error } = await admin.auth.admin.createUser({
         email: sharedEmail,
-        password: sharedPassword,
+        password: supabasePassword,
         email_confirm: true,
       });
       if (error) throw error;
       account = data.user;
     } else {
-      const { data, error } = await admin.auth.admin.updateUserById(account.id, { password: sharedPassword });
+      const { data, error } = await admin.auth.admin.updateUserById(account.id, { password: supabasePassword });
       if (error) throw error;
       account = data.user;
     }
@@ -72,7 +75,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     });
     const { data, error } = await auth.auth.signInWithPassword({
-      email: sharedEmail, password: sharedPassword,
+      email: sharedEmail, password: supabasePassword,
     });
     if (error || !data.session) throw error ?? new Error('Supabase session was not created.');
 

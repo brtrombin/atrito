@@ -63,3 +63,7 @@ O horário editorial é sempre calculado em `America/Sao_Paulo`; timestamps pers
 - A pesquisa deduplica URLs, confere atualidade e consulta o histórico e as avaliações antes de selecionar textos.
 - Uma execução automática publicada por data não é substituída por outra chamada automática. Uma atualização manual autenticada pode gerar uma nova versão.
 - A agenda cultural pública e a agenda pessoal são fontes separadas. O feed RSS público nunca deve incluir compromissos pessoais.
+
+## Engineering references
+
+See the [product and operations knowledge base](docs/knowledge-base/reading-and-release.md) for adjacent reader projects, Git practices, local validation, deployment economics, and cron operations.
