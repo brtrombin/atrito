@@ -24,6 +24,10 @@ describe('buildRssFeed', () => {
             published_at: '2026-11-27T14:00:00Z',
           },
         },
+        {
+          translated_title: 'Não deve entrar',
+          articles: { canonical_url: 'javascript:alert(1)', title: 'Ignorado' },
+        },
       ],
     }, 'https://atrito.example');
 
@@ -31,8 +35,7 @@ describe('buildRssFeed', () => {
     expect(xml).toContain('Títulos &quot;sem&quot; &lt;script&gt;');
     expect(xml).toContain('https://example.org/texto?a=1&amp;b=2');
     expect(xml).not.toContain('javascript:');
-    expect(xml).not.toContain('javascript:');
-    expect(xml).not.toContain('Títulos válidos');
+    expect(xml).not.toContain('Ignorado');
   });
 
   it('never emits fields from personal agenda data', () => {
