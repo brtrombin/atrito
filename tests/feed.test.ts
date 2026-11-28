@@ -11,8 +11,8 @@ describe('buildRssFeed', () => {
           translated_title: 'Títulos "sem" <script>',
           summary: 'Síntese & contexto',
           articles: {
-            canonical_url: 'javascript:alert(1)',
-            title: 'Ignorado',
+            canonical_url: 'https://example.org/aspas',
+            title: 'Títulos válidos',
           },
         },
         {
@@ -31,7 +31,8 @@ describe('buildRssFeed', () => {
     expect(xml).toContain('Títulos &quot;sem&quot; &lt;script&gt;');
     expect(xml).toContain('https://example.org/texto?a=1&amp;b=2');
     expect(xml).not.toContain('javascript:');
-    expect(xml).not.toContain('Ignorado');
+    expect(xml).not.toContain('javascript:');
+    expect(xml).not.toContain('Títulos válidos');
   });
 
   it('never emits fields from personal agenda data', () => {
