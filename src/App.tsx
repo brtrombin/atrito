@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowUpRight, BookOpen, LoaderCircle, Mail } from 'lucide-react';
+import { ArrowUpRight, BookOpen, LoaderCircle, Mail, Star } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 
@@ -13,6 +13,7 @@ type Story = {
   section: 'news' | 'essay';
   summary: string;
   reading_minutes?: number | null;
+  rating?: number | null;
 };
 
 type Edition = {
@@ -28,6 +29,8 @@ export default function App() {
   const [email, setEmail] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
+  const [ratings, setRatings] = useState<Record<string, number | null>>({});
+  const [ratingSaving, setRatingSaving] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -61,7 +64,10 @@ export default function App() {
       if (!response.ok) throw new Error('edition');
       return response.json() as Promise<{ edition: Edition | null }>;
     }).then(payload => {
-      if (active) setEdition(payload.edition);
+      if (active) {
+        setEdition(payload.edition);
+        setRatings(Object.fromEntries((payload.edition?.articles ?? []).map(story => [story.id, story.rating ?? null])));
+      }
     }).catch(() => {
       if (active) setNotice('A edição ainda não foi importada para o novo banco.');
     });
@@ -79,6 +85,25 @@ export default function App() {
     });
     setSending(false);
     setNotice(error ? 'Não consegui enviar o link de acesso.' : 'Confira seu e-mail para abrir a revista.');
+  }
+
+  async function rateStory(story: Story, rating: number) {
+    if (!session?.access_token || ratingSaving) return;
+    setRatingSaving(story.id);
+    try {
+      const response = await fetch('/api/v1/articles/feedback', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + session.access_token },
+        body: JSON.stringify({ url: story.canonical_url, rating }),
+      });
+      if (!response.ok) throw new Error('rating');
+      setRatings(previous => ({ ...previous, [story.id]: rating }));
+      setNotice('Avaliação salva.');
+    } catch {
+      setNotice('Não consegui salvar essa avaliação.');
+    } finally {
+      setRatingSaving(null);
+    }
   }
 
   if (loading) {
@@ -123,6 +148,16 @@ export default function App() {
             <h3><a href={story.canonical_url} target="_blank" rel="noreferrer">{story.title}<ArrowUpRight size={16} /></a></h3>
             {story.original_title && <p className="original-title">{story.original_title}</p>}
             <p className="story-summary">{story.summary}</p>
+            <div className="story-rating" role="group" aria-label={'Avaliar ' + story.title}>
+              <span>SUA NOTA</span>
+              <button type="button" className={ratings[story.id] === 0 ? 'selected' : ''} onClick={() => rateStory(story, 0)} aria-pressed={ratings[story.id] === 0} disabled={ratingSaving !== null}>0</button>
+              {[1, 2, 3, 4, 5].map(value => (
+                <button key={value} type="button" className={typeof ratings[story.id] === 'number' && ratings[story.id]! >= value ? 'selected' : ''} onClick={() => rateStory(story, value)} aria-label={value + ' estrelas'} aria-pressed={ratings[story.id] === value} disabled={ratingSaving !== null}>
+                  <Star size={15} fill={typeof ratings[story.id] === 'number' && ratings[story.id]! >= value ? 'currentColor' : 'none'} />
+                </button>
+              ))}
+              {ratingSaving === story.id && <span aria-live="polite">SALVANDO</span>}
+            </div>
           </div>
         </article>)}
       </section>}
