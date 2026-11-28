@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import { ArrowUpRight, BookOpen, KeyRound, LoaderCircle, Star } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, KeyRound, LoaderCircle, MapPin, Star } from 'lucide-react';
 
 type Story = {
   id: string;
@@ -16,12 +16,50 @@ type Story = {
   rating?: number | null;
 };
 
+type CulturalEvent = {
+  id: string;
+  title: string;
+  starts_on: string;
+  ends_on?: string | null;
+  starts_at?: string | null;
+  venue: string;
+  address?: string | null;
+  category: string;
+  price_text?: string | null;
+  description: string;
+  url: string;
+  source_name: string;
+  confidence: 'high' | 'medium' | 'unconfirmed';
+  editorial_note?: string | null;
+};
+
+type PersonalEvent = {
+  id: string;
+  title: string;
+  starts_at?: string | null;
+  ends_at?: string | null;
+  event_date: string;
+  location?: string | null;
+  notes?: string | null;
+};
+
 type Edition = {
   issue_date: string;
   intro: string;
   status: string;
   articles: Story[];
+  events?: CulturalEvent[];
+  personal_events?: PersonalEvent[];
 };
+
+function dateLabel(value: string) {
+  return new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', timeZone: 'America/Sao_Paulo' }).format(new Date(value + (value.length === 10 ? 'T12:00:00' : '')));
+}
+
+function timeLabel(value?: string | null) {
+  if (!value) return '';
+  return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(value));
+}
 
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -128,6 +166,10 @@ export default function App() {
     return <main className="shell"><div className="masthead"><span>ATRITO</span><span>REVISTA MATINAL</span></div><p className="status"><LoaderCircle size={16} /> Abrindo a edição</p></main>;
   }
 
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const culture = (edition?.events ?? []).filter(item => item.starts_on >= today);
+  const personal = edition?.personal_events ?? [];
+
   return (
     <main className="shell">
       <header className="masthead">
@@ -156,6 +198,34 @@ export default function App() {
         )}
         {notice && <p className="notice" role="status">{notice}</p>}
       </section>
+
+      {edition && <section className="agenda-board" aria-label="Agenda pessoal e cultural">
+        <div className="agenda-title"><CalendarDays size={19} /><h2>Hoje &amp; no radar</h2><span>AGENDA</span></div>
+        <div className="agenda-columns">
+          <section className="agenda-column personal-column">
+            <p className="agenda-kicker">SUA AGENDA</p>
+            {personal.length ? personal.slice(0, 5).map(item => (
+              <article className="agenda-item personal-item" key={item.id}>
+                <time>{dateLabel(item.event_date)}{timeLabel(item.starts_at) && ' · ' + timeLabel(item.starts_at)}</time>
+                <h3>{item.title}</h3>
+                {item.location && <p className="agenda-place"><MapPin size={13} /> {item.location}</p>}
+              </article>
+            )) : <p className="agenda-empty">Nenhum compromisso sincronizado para esta edição.</p>}
+          </section>
+          <section className="agenda-column culture-column">
+            <p className="agenda-kicker">CULTURA POA · PRÓXIMOS DIAS</p>
+            {culture.length ? culture.slice(0, 7).map(item => (
+              <article className="agenda-item culture-item" key={item.id}>
+                <time>{dateLabel(item.starts_on)}{timeLabel(item.starts_at) && ' · ' + timeLabel(item.starts_at)}</time>
+                <h3><a href={item.url} target="_blank" rel="noreferrer">{item.title}<ArrowUpRight size={13} /></a></h3>
+                <p className="agenda-place"><MapPin size={13} /> {item.venue}</p>
+                <p className="agenda-description">{item.description}</p>
+                <p className="agenda-price">{item.price_text || 'Preço a confirmar'}{item.confidence !== 'high' && ' · conferir detalhes'}</p>
+              </article>
+            )) : <p className="agenda-empty">Agenda cultural em atualização.</p>}
+          </section>
+        </div>
+      </section>}
 
       {edition && <section className="articles" aria-label="Artigos da edição">
         <div className="section-heading"><BookOpen size={18} /><h2>Leitura de hoje</h2><span>{edition.articles.length} TEXTOS</span></div>
