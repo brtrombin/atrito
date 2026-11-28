@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js';
-import type { ApiRequest, ApiResponse } from './supabase';
-import { adminClient } from './supabase';
+import type { ApiRequest, ApiResponse } from './supabase.js';
+import { adminClient } from './supabase.js';
 
 export async function authenticatedUser(req: ApiRequest, res: ApiResponse): Promise<User | null> {
   const header = req.headers.authorization;
