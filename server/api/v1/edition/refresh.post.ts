@@ -30,9 +30,20 @@ export default defineEventHandler(async (event) => {
 
   try {
     const date = issueDate();
-    const token = `atrito:daily-edition:${data.user.id}:${date}`;
+    const db = adminClient();
+    const { data: current, error: currentError } = await db.from('workflow_runs')
+      .select('status,started_at')
+      .eq('user_id', data.user.id)
+      .eq('issue_date', date)
+      .maybeSingle();
+    if (currentError) throw currentError;
+    const startedAt = current?.started_at ? Date.parse(current.started_at) : 0;
+    const isFreshRun = current?.status === 'running' && Number.isFinite(startedAt) && Date.now() - startedAt < 70 * 60 * 1000;
+    if (isFreshRun) return { started: false, already_running: true, issue_date: date };
+
+    const runToken = `atrito:daily-edition:${data.user.id}:${date}:${Date.now()}:${crypto.randomUUID()}`;
     try {
-      const run = await start(dailyEditionWorkflow, [date], { experimental_hook: { token } });
+      const run = await start(dailyEditionWorkflow, [date], { experimental_hook: { token: runToken } });
       return { started: true, issue_date: date, run_id: run.runId };
     } catch (error) {
       if (!HookConflictError.is(error)) throw error;
