@@ -14,7 +14,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const db = adminClient();
     const { data, error } = await db
       .from('editions')
-      .select('id, issue_date, status, intro, edition_articles(section,position,summary,translated_title,original_title,reading_minutes,articles(id,canonical_url,title,source_name,published_at,kind))')
+      .select('id, issue_date, status, intro, edition_articles(section,position,summary,translated_title,original_title,reading_minutes,articles(id,canonical_url,title,source_name,published_at,kind)),edition_events(position,editorial_note,cultural_events(id,title,starts_on,ends_on,starts_at,venue,address,category,price_text,description,url,source_name,confidence,status)),edition_personal_events(position,personal_events(id,title,starts_at,ends_at,event_date,location,notes))')
       .eq('user_id', user.id)
       .eq('status', 'published')
       .order('issue_date', { ascending: false })
@@ -36,6 +36,16 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (feedbackError) throw feedbackError;
       for (const feedback of feedbackRows ?? []) ratings.set(feedback.article_id, feedback.rating);
     }
+    const events = ((data?.edition_events ?? []) as Array<Record<string, unknown>>)
+      .sort((a, b) => Number(a.position) - Number(b.position))
+      .map(row => ({
+        ...(row.cultural_events as Record<string, unknown> | null),
+        editorial_note: row.editorial_note ?? null,
+      }));
+    const personalEvents = ((data?.edition_personal_events ?? []) as Array<Record<string, unknown>>)
+      .sort((a, b) => Number(a.position) - Number(b.position))
+      .map(row => row.personal_events as Record<string, unknown> | null)
+      .filter((event): event is Record<string, unknown> => event !== null);
     const articles = rows
       .sort((a, b) => Number(a.position) - Number(b.position))
       .map(row => {
@@ -56,7 +66,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     res.statusCode = 200;
     res.setHeader('cache-control', 'private, no-store');
     res.setHeader('content-type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({ edition: data ? { id: data.id, issue_date: data.issue_date, status: data.status, intro: data.intro, articles } : null }));
+    res.end(JSON.stringify({ edition: data ? { id: data.id, issue_date: data.issue_date, status: data.status, intro: data.intro, articles, events, personal_events: personalEvents } : null }));
   } catch {
     res.statusCode = 500;
     res.setHeader('content-type', 'application/json; charset=utf-8');
