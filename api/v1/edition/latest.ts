@@ -1,0 +1,50 @@
+import type { ApiRequest, ApiResponse } from '../../_lib/supabase';
+import { authenticatedUser } from '../../_lib/auth';
+import { adminClient } from '../../_lib/supabase';
+
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method !== 'GET') {
+    res.statusCode = 405;
+    res.setHeader('allow', 'GET');
+    return res.end();
+  }
+  const user = await authenticatedUser(req, res);
+  if (!user) return;
+  try {
+    const db = adminClient();
+    const { data, error } = await db
+      .from('editions')
+      .select('id, issue_date, status, intro, edition_articles(section,position,summary,translated_title,original_title,reading_minutes,articles(id,canonical_url,title,source_name,published_at,kind))')
+      .eq('user_id', user.id)
+      .eq('status', 'published')
+      .order('issue_date', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (error) throw error;
+    const rows = (data?.edition_articles ?? []) as Array<Record<string, unknown>>;
+    const articles = rows
+      .sort((a, b) => Number(a.position) - Number(b.position))
+      .map(row => {
+        const article = row.articles as Record<string, unknown> | null;
+        return {
+          id: article?.id,
+          canonical_url: article?.canonical_url,
+          title: row.translated_title || article?.title,
+          original_title: row.original_title || null,
+          source_name: article?.source_name,
+          section: row.section,
+          summary: row.summary,
+          reading_minutes: row.reading_minutes,
+          published_at: article?.published_at,
+        };
+      });
+    res.statusCode = 200;
+    res.setHeader('cache-control', 'private, no-store');
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ edition: data ? { id: data.id, issue_date: data.issue_date, status: data.status, intro: data.intro, articles } : null }));
+  } catch {
+    res.statusCode = 500;
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    res.end(JSON.stringify({ error: 'edition_unavailable' }));
+  }
+}
