@@ -1,6 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "fluid": true,
+  "crons": [
+    {
+      "path": "/api/v1/cron/daily",
+      "schedule": "0 9 * * *"
+    }
+  ],
   "rewrites": [
     { "source": "/feed.xml", "destination": "/api/feed" }
   ]
