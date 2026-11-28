@@ -40,7 +40,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       res.setHeader('content-type', 'application/json; charset=utf-8');
       return res.end(JSON.stringify({ started: true, issue_date: issueDate, run_id: run.runId }));
     } catch (error) {
-      console.error('atrito.edition.refresh_failed', { name: error instanceof Error ? error.name : 'UnknownError' });
+      console.error('atrito.edition.refresh_failed', { name: error instanceof Error ? error.name : 'UnknownError', message: error instanceof Error ? error.message.slice(0, 240) : 'no_message' });
       res.statusCode = 503;
       res.setHeader('content-type', 'application/json; charset=utf-8');
       return res.end(JSON.stringify({ error: 'edition_generation_unavailable' }));
