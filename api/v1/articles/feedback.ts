@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from '../../_lib/supabase';
-import { authenticatedUser } from '../../_lib/auth';
-import { adminClient } from '../../_lib/supabase';
+import type { ApiRequest, ApiResponse } from '../../../server/supabase';
+import { authenticatedUser } from '../../../server/auth';
+import { adminClient } from '../../../server/supabase';
 
 function canonicalUrl(value: string): string | null {
   try {
@@ -26,7 +26,14 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
   const user = await authenticatedUser(req, res);
   if (!user) return;
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body as { url?: string; rating?: number } | undefined;
+  let body: { url?: string; rating?: number } | undefined;
+  try {
+    body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body as typeof body;
+  } catch {
+    res.statusCode = 400;
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    return res.end(JSON.stringify({ error: 'invalid_json' }));
+  }
   const url = typeof body?.url === 'string' ? canonicalUrl(body.url) : null;
   const rating = body?.rating;
   if (!url || !Number.isInteger(rating) || (rating as number) < 0 || (rating as number) > 5) {
