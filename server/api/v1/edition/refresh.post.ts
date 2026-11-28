@@ -1,6 +1,6 @@
-import { createError, defineEventHandler } from 'nitro/h3';
+import { createError, defineEventHandler, setResponseHeader } from 'nitro/h3';
 import { start } from 'workflow/api';
-import { dailyEditionWorkflow } from '../../../workflows/daily-edition.js';
+import { dailyEditionWorkflow } from '../../../../workflows/daily-edition.js';
 import { adminClient } from '../../../supabase.js';
 
 function issueDate() {
