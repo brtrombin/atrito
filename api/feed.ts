@@ -2,7 +2,12 @@ import type { ApiRequest, ApiResponse } from '../server/supabase';
 import { adminClient } from '../server/supabase';
 import { buildRssFeed } from '../server/feed';
 
-export default async function handler(_req: ApiRequest, res: ApiResponse) {
+export default async function handler(req: ApiRequest, res: ApiResponse) {
+  if (req.method !== 'GET') {
+    res.statusCode = 405;
+    res.setHeader('allow', 'GET');
+    return res.end();
+  }
   try {
     const db = adminClient();
     const { data, error } = await db
