@@ -179,11 +179,11 @@ async function createResearchTask(issueDate: string, editorialProfile: string): 
     `Prepare a current daily magazine issue for ${issueDate} (America/Sao_Paulo), based only on public web sources.`,
     'Return two strong, current news stories about Rio Grande do Sul; two about Brazil; two about Latin America; two about the rest of the world; and at least two substantial essays. Add further essays only when they are unusually relevant to the reader’s profile, genuinely new, and strong enough to deserve space. Do not lower the editorial bar to fill a quota: if a region has no strong current story, use fewer and make that limitation explicit. Never duplicate coverage of the same event. Prefer essays published within 72 hours, otherwise within 42 days.',
     'EDITORIAL PROFILE FROM THE READER: ' + (profile || 'No profile text is available. Use the stated editorial direction below.'),
-    'Use the profile to guide topic selection, not to repeat personal information. Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
+    'Use the profile to guide topic selection, not to repeat personal information. Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Do not choose essays from conservative or centrist magazines and think tanks when a strong progressive source exists. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
     'Build an intentionally balanced issue, not a feed of whatever is easiest to find. Culture, books, exhibitions, music, festivals, film, visual arts, ideas and public life deserve space alongside politics, labor, rights, science and economics. Prefer pieces with a clear cultural or social question, original reporting, strong evidence, or a consequential local impact. Avoid crime briefs, routine official announcements, low-impact incidents, celebrity filler and generic economic updates. Rank candidate stories by significance, fit with the reader’s profile, freshness, cultural interest and source quality before selecting them.',
     'Verify publication dates, event dates, direct publisher URLs, names, figures and the status of events or decisions. Do not duplicate stories. If the source date is unclear, say so rather than presenting the item as fresh.',
     'For each story, write a separate 35–55 word Portuguese deck that tells the reader what happened and why it matters without repeating the headline. Then write a substantial 350–450 word original Portuguese editorial account, based only on verifiable reporting and linked evidence. Never copy the source or simulate access to text you could not verify. Start with the concrete event, finding or argument; develop the evidence, context, people affected and stakes in distinct paragraphs; close with what remains uncertain or what to watch next. The deck and body must contribute different information. Translate title and body into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
-    'Write the opening as a short, human-edited magazine editor’s note of 55–75 words in idiomatic Brazilian Portuguese. In the first sentence, name the strongest verified development or tension from the selected stories. Then tell the reader what kinds of reporting and essays are actually in this issue and what connects them, if anything. Use concrete nouns, varied sentence rhythm and plain language. It is fine to say the subjects do not add up to one neat story. Do not force a grand thesis, announce what the edition “invites” the reader to do, list every headline, or use formulaic language (“ampliam a conversa”, “disputam o futuro”, “um mosaico de”, “no centro do debate”, “entre X e Y”). Do not claim an exact number of essays unless it matches the returned articles. No Markdown, links, bullets, headings or references to items absent from the issue.',
+    'Write the opening as a short, human-edited magazine editor’s note of 55–70 words in idiomatic Brazilian Portuguese. It should sound like a sharp editor explaining why these specific pieces belong together, not a generated catalog of sections. Start from the most consequential verified fact in one selected story. In a second sentence, connect it to one other real story through a clear idea or tension; mention a third only if it deepens that connection. Do not begin with “Nesta edição”, “A edição de hoje”, or “O dia pede”. Avoid inventory phrases such as “a cobertura acompanha”, “divide espaço com”, “o panorama reúne”. Use concrete details and plain language; it is fine to say these stories do not add up to one neat narrative. Do not add a grand thesis, promotional invitation, exact article counts, Markdown or links. Refer only to items present in the returned articles.',
     'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Prioritize exhibitions, openings, fairs, festivals, screenings, live music and public cultural programs. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
   ].join('\n\n');
   const output_schema = {
@@ -262,6 +262,13 @@ function normalizeTimestamp(value: unknown, dateFallback: string): string | null
   return Number.isNaN(timestamp.getTime()) ? null : timestamp.toISOString();
 }
 
+function normalizeDeck(title: string, value: string) {
+  const deck = String(value ?? '').trim();
+  const headline = String(title ?? '').trim();
+  if (!headline || !deck.toLocaleLowerCase('pt-BR').startsWith(headline.toLocaleLowerCase('pt-BR'))) return deck;
+  return deck.slice(headline.length).replace(/^\\s*[:—–-]?\\s*/, '').trim();
+}
+
 async function publishEdition(context: Context, result: { output?: { content?: EditionResearch; basis?: unknown[] } }) {
   'use step';
   const research = result.output?.content;
@@ -308,7 +315,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
     const url = canonicalUrl(item.url)!;
     const { data, error } = await db.from('articles').upsert({
       canonical_url: url, title: item.title || item.translated_title, source_name: item.source_name || new URL(url).hostname,
-      published_at: normalizeTimestamp(item.published_at, context.issueDate), raw_excerpt: item.summary, region: item.region,
+      published_at: normalizeTimestamp(item.published_at, context.issueDate), raw_excerpt: normalizeDeck(item.translated_title || item.title, item.summary), region: item.region,
       kind: item.section === 'essay' ? 'essay' : 'news',
       metadata: {
         editorial_body: item.editorial_body, hero_image_url: canonicalUrl(item.image_url) || '',
@@ -318,7 +325,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
       },
     }, { onConflict: 'canonical_url' }).select('id').single();
     if (error) throw error;
-    articleRows.push({ edition_id: editionId, article_id: data.id, section: item.section, position: index + 1, summary: item.summary, translated_title: item.translated_title || item.title, original_title: item.original_title || '', reading_minutes: item.reading_minutes || 5 });
+    articleRows.push({ edition_id: editionId, article_id: data.id, section: item.section, position: index + 1, summary: normalizeDeck(item.translated_title || item.title, item.summary), translated_title: item.translated_title || item.title, original_title: item.original_title || '', reading_minutes: item.reading_minutes || 5 });
   }
   if (articleRows.length) {
     const { error } = await db.from('edition_articles').insert(articleRows);
