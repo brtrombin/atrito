@@ -1,6 +1,6 @@
-import type { ApiRequest, ApiResponse } from '../server/supabase';
-import { adminClient } from '../server/supabase';
-import { buildRssFeed, type FeedEdition } from '../server/feed';
+import type { ApiRequest, ApiResponse } from '../server/supabase.js';
+import { adminClient } from '../server/supabase.js';
+import { buildRssFeed, type FeedEdition } from '../server/feed.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET') {
