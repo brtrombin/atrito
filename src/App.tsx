@@ -55,6 +55,7 @@ type DashboardMetrics = {
 
 type Edition = {
   issue_date: string;
+  published_at?: string | null;
   intro: string;
   status: string;
   articles: Story[];
@@ -195,6 +196,8 @@ export default function App() {
 
   async function refreshEdition() {
     if (!session?.access_token || refreshing) return;
+    const previousPublishedAt = edition?.published_at ?? null;
+    const previousTimestamp = previousPublishedAt ? Date.parse(previousPublishedAt) : 0;
     setRefreshing(true);
     setNotice('Apurando notícias, cultura e ensaios para esta edição…');
     try {
@@ -208,6 +211,7 @@ export default function App() {
         throw new Error('refresh');
       }
 
+      const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
       for (let attempt = 0; attempt < 20; attempt++) {
         await new Promise(resolve => window.setTimeout(resolve, 15000));
         const latest = await fetch('/api/v1/edition/latest', {
@@ -216,16 +220,19 @@ export default function App() {
         });
         if (!latest.ok) continue;
         const payload = await latest.json() as { edition: Edition | null };
-        if (payload.edition?.issue_date === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())) {
+        const publishedAt = payload.edition?.published_at ? Date.parse(payload.edition.published_at) : 0;
+        const isFresh = previousTimestamp === 0 ? publishedAt > 0 : publishedAt > previousTimestamp;
+        const isReady = payload.edition?.status === 'published' || payload.edition?.status === 'partial';
+        if (payload.edition?.issue_date === today && isReady && isFresh) {
           setEdition(payload.edition);
           setRatings(Object.fromEntries(payload.edition.articles.map(story => [story.id, story.rating ?? null])));
-          setNotice('Edição atualizada e publicada.');
+          setNotice('Nova edição apurada e publicada.');
           return;
         }
       }
-      setNotice('A pesquisa segue em andamento. Atualize a página daqui a alguns minutos para abrir a nova edição.');
+      setNotice('A apuração ainda não terminou. A edição anterior continua disponível; tente novamente em alguns minutos.');
     } catch {
-      setNotice('Não consegui iniciar a atualização agora.');
+      setNotice('Não consegui iniciar a atualização agora. A edição anterior continua disponível.');
     } finally {
       setRefreshing(false);
     }
