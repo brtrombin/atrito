@@ -136,9 +136,10 @@ export default function App() {
       if (active) {
         setEdition(payload.edition);
         setRatings(Object.fromEntries((payload.edition?.articles ?? []).map(story => [story.id, story.rating ?? null])));
+        if (!payload.edition) setNotice('A edição de hoje ainda não foi publicada. Use Atualizar para iniciar a apuração.');
       }
     }).catch(() => {
-      if (active) setNotice('A edição ainda não foi importada para o novo banco.');
+      if (active) setNotice('Não consegui carregar a edição. Tente atualizar em instantes.');
     });
     return () => { active = false; };
   }, [session?.access_token]);
@@ -195,14 +196,34 @@ export default function App() {
   async function refreshEdition() {
     if (!session?.access_token || refreshing) return;
     setRefreshing(true);
-    setNotice('Iniciando uma nova pesquisa editorial…');
+    setNotice('Apurando notícias, cultura e ensaios para esta edição…');
     try {
       const response = await fetch('/api/v1/edition/refresh', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + session.access_token },
       });
-      if (!response.ok) throw new Error('refresh');
-      setNotice('Pesquisa iniciada. A edição de hoje será atualizada assim que a apuração terminar.');
+      if (response.status === 409) {
+        setNotice('A apuração desta edição já está em andamento. Vou acompanhar a publicação.');
+      } else if (!response.ok) {
+        throw new Error('refresh');
+      }
+
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise(resolve => window.setTimeout(resolve, 15000));
+        const latest = await fetch('/api/v1/edition/latest', {
+          headers: { Authorization: 'Bearer ' + session.access_token },
+          cache: 'no-store',
+        });
+        if (!latest.ok) continue;
+        const payload = await latest.json() as { edition: Edition | null };
+        if (payload.edition?.issue_date === new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date())) {
+          setEdition(payload.edition);
+          setRatings(Object.fromEntries(payload.edition.articles.map(story => [story.id, story.rating ?? null])));
+          setNotice('Edição atualizada e publicada.');
+          return;
+        }
+      }
+      setNotice('A pesquisa segue em andamento. Atualize a página daqui a alguns minutos para abrir a nova edição.');
     } catch {
       setNotice('Não consegui iniciar a atualização agora.');
     } finally {
