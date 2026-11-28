@@ -2,6 +2,8 @@ import { timingSafeEqual } from 'node:crypto';
 import { start } from 'workflow/api';
 import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
 import { dailyEditionWorkflow } from '../../../workflows/daily-edition.js';
+import { authenticatedUser } from '../../../server/auth.js';
+import { adminClient } from '../../../server/supabase.js';
 
 function validSecret(req: ApiRequest) {
   const expected = process.env.CRON_SECRET;
@@ -26,12 +28,33 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     res.setHeader('allow', 'GET, POST');
     return res.end(JSON.stringify({ error: 'method_not_allowed' }));
   }
-  if (!validSecret(req)) {
-    res.statusCode = 401;
-    return res.end(JSON.stringify({ error: 'unauthorized' }));
-  }
+  const cronRequest = validSecret(req);
+  const user = cronRequest ? null : await authenticatedUser(req, res);
+  if (!cronRequest && !user) return;
   try {
     const date = issueDate();
+    const db = adminClient();
+    let userId = user?.id ?? null;
+    if (!userId) {
+      const email = process.env.ATRI_TO_SHARED_LOGIN_EMAIL?.trim().toLowerCase();
+      if (email) {
+        const { data, error } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
+        if (error) throw error;
+        userId = data.users.find(candidate => candidate.email?.toLowerCase() === email)?.id ?? null;
+      }
+    }
+    if (userId) {
+      const { data: activeRun, error } = await db.from('workflow_runs').select('status,started_at')
+        .eq('user_id', userId).eq('issue_date', date).maybeSingle();
+      if (error) throw error;
+      const startedAt = activeRun?.started_at ? new Date(activeRun.started_at).getTime() : 0;
+      const stillFresh = activeRun?.status === 'running' && Number.isFinite(startedAt)
+        && Date.now() - startedAt < 60 * 60 * 1000;
+      if (stillFresh) {
+        res.statusCode = cronRequest ? 202 : 409;
+        return res.end(JSON.stringify({ started: false, in_progress: true, issue_date: date }));
+      }
+    }
     const run = await start(dailyEditionWorkflow, [date]);
     res.statusCode = 202;
     return res.end(JSON.stringify({ started: true, issue_date: date, run_id: run.runId }));
