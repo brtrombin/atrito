@@ -282,7 +282,7 @@ export default function App() {
         <p className="kicker">EDIÇÃO DA MANHÃ <span>—</span> 07:00</p>
         {edition ? (
           <>
-            <h1>O dia pede<br /><em>atenção.</em></h1>
+            <h1>ABERTURA</h1>
             <p className="intro">{edition.intro || 'A edição está sendo preparada a partir das fontes e preferências salvas.'}</p>
             <p className="edition-date">{edition.issue_date} <span>·</span> {edition.status}</p>
           </>
