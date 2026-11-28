@@ -1,0 +1,132 @@
+import { FormEvent, useEffect, useState } from 'react';
+import { ArrowUpRight, BookOpen, LoaderCircle, Mail } from 'lucide-react';
+import { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
+
+type Story = {
+  id: string;
+  title: string;
+  original_title?: string | null;
+  canonical_url: string;
+  source_name: string;
+  section: 'news' | 'essay';
+  summary: string;
+  reading_minutes?: number | null;
+};
+
+type Edition = {
+  issue_date: string;
+  intro: string;
+  status: string;
+  articles: Story[];
+};
+
+export default function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [edition, setEdition] = useState<Edition | null>(null);
+  const [email, setEmail] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [sending, setSending] = useState(false);
+
+  useEffect(() => {
+    if (!supabase) {
+      setNotice('A conexão do Supabase ainda não chegou ao ambiente de desenvolvimento.');
+      setLoading(false);
+      return;
+    }
+    let active = true;
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setEdition(null);
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session?.access_token) return;
+    let active = true;
+    fetch('/api/v1/edition/latest', {
+      headers: { Authorization: 'Bearer ' + session.access_token },
+    }).then(async response => {
+      if (!response.ok) throw new Error('edition');
+      return response.json() as Promise<{ edition: Edition | null }>;
+    }).then(payload => {
+      if (active) setEdition(payload.edition);
+    }).catch(() => {
+      if (active) setNotice('A edição ainda não foi importada para o novo banco.');
+    });
+    return () => { active = false; };
+  }, [session?.access_token]);
+
+  async function requestMagicLink(event: FormEvent) {
+    event.preventDefault();
+    if (!supabase || !email.trim()) return;
+    setSending(true);
+    setNotice('');
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { emailRedirectTo: window.location.origin },
+    });
+    setSending(false);
+    setNotice(error ? 'Não consegui enviar o link de acesso.' : 'Confira seu e-mail para abrir a revista.');
+  }
+
+  if (loading) {
+    return <main className="shell"><div className="masthead"><span>ATRITO</span><span>REVISTA MATINAL</span></div><p className="status"><LoaderCircle size={16} /> Abrindo a edição</p></main>;
+  }
+
+  return (
+    <main className="shell">
+      <header className="masthead">
+        <a className="wordmark" href="/" aria-label="Atrito, início">ATRITO<span>•</span></a>
+        <span className="edition-mark">JORNAL DE LEITURA · PORTO ALEGRE</span>
+        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>
+      </header>
+
+      <section className="opening">
+        <p className="kicker">EDIÇÃO DA MANHÃ <span>—</span> 07:00</p>
+        {edition ? (
+          <>
+            <h1>O dia pede<br /><em>atenção.</em></h1>
+            <p className="intro">{edition.intro || 'A edição está sendo preparada a partir das fontes e preferências salvas.'}</p>
+            <p className="edition-date">{edition.issue_date} <span>·</span> {edition.status}</p>
+          </>
+        ) : (
+          <>
+            <h1>Uma leitura<br /><em>com atrito.</em></h1>
+            <p className="intro">Notícias, cultura e ensaios reunidos numa edição para ler sem pressa.</p>
+            {!session && <form className="signin" onSubmit={requestMagicLink}>
+              <label htmlFor="email">Seu e-mail</label>
+              <div className="signin-row"><Mail size={17} /><input id="email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@exemplo.com" required /><button type="submit" disabled={sending}>{sending ? 'Enviando…' : 'Entrar'}</button></div>
+            </form>}
+          </>
+        )}
+        {notice && <p className="notice" role="status">{notice}</p>}
+      </section>
+
+      {edition && <section className="articles" aria-label="Artigos da edição">
+        <div className="section-heading"><BookOpen size={18} /><h2>Leitura de hoje</h2><span>{edition.articles.length} TEXTOS</span></div>
+        {edition.articles.map((story, index) => <article className="story" key={story.id}>
+          <div className="story-index">{String(index + 1).padStart(2, '0')}</div>
+          <div className="story-content">
+            <p className="story-meta">{story.section === 'essay' ? 'ENSAIO' : 'NOTÍCIA'} · {story.source_name}{story.reading_minutes ? ' · ' + story.reading_minutes + ' MIN' : ''}</p>
+            <h3><a href={story.canonical_url} target="_blank" rel="noreferrer">{story.title}<ArrowUpRight size={16} /></a></h3>
+            {story.original_title && <p className="original-title">{story.original_title}</p>}
+            <p className="story-summary">{story.summary}</p>
+          </div>
+        </article>)}
+      </section>}
+
+      <footer><span>ATRITO · REVISTA MATINAL</span><span>FEITO PARA LER COM ATENÇÃO</span></footer>
+    </main>
+  );
+}
