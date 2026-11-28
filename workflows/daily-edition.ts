@@ -131,7 +131,7 @@ async function loadContext(issueDate: string): Promise<Context> {
     if (!url || body.length < 500 || !validRegions.has(region)) return [];
     const section = row.kind === 'essay' ? 'essay' : 'news';
     const title = String(row.title ?? '');
-    const words = body.trim().split(/\\s+/).length;
+    const words = body.trim().split(/\s+/).length;
     const supporting = Array.isArray(metadata.supporting_urls) ? metadata.supporting_urls.filter((value): value is string => typeof value === 'string') : [];
     return [{
       title, translated_title: title, original_title: typeof metadata.original_title === 'string' ? metadata.original_title : '',
