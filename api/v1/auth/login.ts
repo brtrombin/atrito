@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import type { ApiRequest, ApiResponse } from '../../../server/supabase';
+import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   res.setHeader('cache-control', 'no-store');
