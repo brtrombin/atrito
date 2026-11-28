@@ -74,3 +74,31 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
   .story-summary { font-size: 16px; }
   footer { font-size: 9px; flex-direction: column; }
 }
+
+.agenda-board { margin: 0 0 70px; border-top: 4px solid var(--red); background: #17191a; }
+.agenda-title { display: flex; align-items: center; gap: 12px; padding: 21px 0; color: var(--red); }
+.agenda-title h2 { margin: 0; color: var(--paper); font: 600 25px 'Playfair Display',serif; }
+.agenda-title > span { margin-left: auto; color: var(--muted); font: 10px 'DM Mono',monospace; letter-spacing: .12em; }
+.agenda-columns { display: grid; grid-template-columns: .9fr 1.1fr; border-top: 1px solid var(--line); }
+.agenda-column { padding: 24px clamp(16px,3vw,34px) 32px; }
+.personal-column { background: var(--acid); color: var(--ink); }
+.personal-column .agenda-kicker,.personal-column .agenda-item time { color: #323a1a; }
+.personal-column .agenda-item { border-color: rgba(16,17,18,.22); }
+.culture-column { background: var(--red); color: var(--ink); }
+.culture-column .agenda-kicker,.culture-column .agenda-item time { color: #3b100b; }
+.culture-column .agenda-item { border-color: rgba(16,17,18,.24); }
+.agenda-kicker { margin: 0 0 12px; font: 10px 'DM Mono',monospace; letter-spacing: .12em; }
+.agenda-item { padding: 17px 0; border-top: 1px solid var(--line); }
+.agenda-item time { font: 10px 'DM Mono',monospace; text-transform: uppercase; }
+.agenda-item h3 { margin: 7px 0; font: 600 22px/1.1 'Playfair Display',serif; }
+.agenda-item h3 a { text-decoration: none; }
+.agenda-item h3 svg { vertical-align: middle; margin-left: 4px; }
+.agenda-place { display: flex; align-items: flex-start; gap: 5px; margin: 7px 0; font-size: 13px; }
+.agenda-description { font-size: 14px; line-height: 1.55; }
+.agenda-price { margin: 9px 0 0; font: 10px 'DM Mono',monospace; text-transform: uppercase; }
+.agenda-empty { max-width: 300px; line-height: 1.6; font-size: 15px; }
+@media (max-width: 700px) {
+  .agenda-columns { grid-template-columns: 1fr; }
+  .agenda-column { padding: 21px 18px 24px; }
+  .agenda-title h2 { font-size: 22px; }
+}
