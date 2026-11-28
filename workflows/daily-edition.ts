@@ -1,5 +1,6 @@
 import { FatalError, sleep } from 'workflow';
 import { adminClient } from '../server/supabase.js';
+import { parseCulturalEventSnapshot, parseEventRadar, type EventRadarCulturalEvent } from './event-radar.js';
 
 type Context = {
   userId: string;
@@ -8,6 +9,7 @@ type Context = {
   preferences: unknown;
   ratingSignals: Array<{ rating: number; title: string; source_name: string; region: string; kind: string; excerpt: string }>;
   personalEvents: Array<Record<string, unknown>>;
+  culturalEvents: EventRadarCulturalEvent[];
   excludedUrls: Set<string>;
   recoverableArticles: Item[];
 };
@@ -207,9 +209,13 @@ async function loadContext(issueDate: string): Promise<Context> {
       image_alt: typeof metadata.image_alt === 'string' ? metadata.image_alt : '', supporting_urls: supporting,
     }];
   });
-  const calendarEvents = await loadICloudCalendarEvents(issueDate);
+  const eventRadar = parseEventRadar(process.env.ATRI_TO_EVENT_RADAR_MD ?? '', issueDate);
+  const cultureSnapshot = parseCulturalEventSnapshot(process.env.ATRI_TO_CULTURAL_EVENTS ?? '');
+  const calendarEvents = eventRadar ? null : await loadICloudCalendarEvents(issueDate);
   let personalEvents: Array<Record<string, unknown>>;
-  if (calendarEvents) {
+  if (eventRadar) {
+    personalEvents = eventRadar.personalEvents;
+  } else if (calendarEvents) {
     personalEvents = calendarEvents;
   } else {
     const { data: personal, error: personalError } = await db.from('personal_events')
@@ -220,7 +226,7 @@ async function loadContext(issueDate: string): Promise<Context> {
     personalEvents = [...(personal ?? [])];
   }
   await db.from('workflow_steps').upsert({ run_id: workflowRun.id, step_name: 'load_context', status: 'succeeded', attempt: 1, finished_at: new Date().toISOString() }, { onConflict: 'run_id,step_name' });
-  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, ratingSignals, personalEvents, excludedUrls, recoverableArticles };
+  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, ratingSignals, personalEvents, culturalEvents: cultureSnapshot.length ? cultureSnapshot : eventRadar?.culturalEvents ?? [], excludedUrls, recoverableArticles };
 }
 
 async function createResearchTask(issueDate: string): Promise<string> {
@@ -439,7 +445,8 @@ async function publishEdition(context: Context, result: { output?: { content?: E
 
   const maximumDate = new Date(new Date(context.issueDate + 'T12:00:00-03:00').getTime() + 7 * 86400000).toISOString().slice(0,10);
   let eventPosition = 0;
-  for (const event of (research.events || [])) {
+  const selectedCulturalEvents = context.culturalEvents.length ? context.culturalEvents : research.events || [];
+  for (const event of selectedCulturalEvents) {
     const startsOn = normalizeDate(event.starts_on);
     if (!startsOn || startsOn < context.issueDate || startsOn > maximumDate) continue;
     const startsAt = normalizeTimestamp(event.starts_at, startsOn);
