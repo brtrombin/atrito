@@ -140,10 +140,11 @@ async function loadContext(issueDate: string): Promise<Context> {
     const body = typeof metadata.editorial_body === 'string' ? metadata.editorial_body : '';
     const url = canonicalUrl(row.canonical_url);
     const region = String(row.region ?? '');
-    if (!url || body.length < 500 || !validRegions.has(region) || currentlyPublishedUrls.has(url)) return [];
+    if (!url || !validRegions.has(region) || currentlyPublishedUrls.has(url)) return [];
     const section = row.kind === 'essay' ? 'essay' : 'news';
     const title = String(row.title ?? '');
-    const words = body.trim().split(/\s+/).length;
+    const words = body.trim().split(/\s+/).filter(Boolean).length;
+    if (words < (section === 'essay' ? 550 : 450)) return [];
     const supporting = Array.isArray(metadata.supporting_urls) ? metadata.supporting_urls.filter((value): value is string => typeof value === 'string') : [];
     return [{
       title, translated_title: title, original_title: typeof metadata.original_title === 'string' ? metadata.original_title : '',
@@ -266,7 +267,7 @@ function normalizeDeck(title: string, value: string) {
   const deck = String(value ?? '').trim();
   const headline = String(title ?? '').trim();
   if (!headline || !deck.toLocaleLowerCase('pt-BR').startsWith(headline.toLocaleLowerCase('pt-BR'))) return deck;
-  return deck.slice(headline.length).replace(/^\\s*[:—–-]?\\s*/, '').trim();
+  return deck.slice(headline.length).replace(/^\s*[:—–-]?\s*/, '').trim();
 }
 
 async function publishEdition(context: Context, result: { output?: { content?: EditionResearch; basis?: unknown[] } }) {
@@ -277,7 +278,9 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   const uniqueArticles = new Map<string, Item>();
   for (const item of [...research.articles, ...context.recoverableArticles]) {
     const url = canonicalUrl(item.url);
-    if (!url || (item.editorial_body?.length ?? 0) < 500 || context.excludedUrls.has(url)) continue;
+    const bodyWords = (item.editorial_body ?? '').trim().split(/\s+/).filter(Boolean).length;
+    const minimumWords = item.section === 'essay' ? 550 : 450;
+    if (!url || bodyWords < minimumWords || context.excludedUrls.has(url)) continue;
     if (!uniqueArticles.has(url)) uniqueArticles.set(url, item);
   }
   const unseen = [...uniqueArticles.values()];
@@ -325,7 +328,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
       },
     }, { onConflict: 'canonical_url' }).select('id').single();
     if (error) throw error;
-    articleRows.push({ edition_id: editionId, article_id: data.id, section: item.section, position: index + 1, summary: normalizeDeck(item.translated_title || item.title, item.summary), translated_title: item.translated_title || item.title, original_title: item.original_title || '', reading_minutes: item.reading_minutes || 5 });
+    articleRows.push({ edition_id: editionId, article_id: data.id, section: item.section, position: index + 1, summary: normalizeDeck(item.translated_title || item.title, item.summary), translated_title: item.translated_title || item.title, original_title: item.original_title || '', reading_minutes: Math.max(1, Math.ceil(item.editorial_body.trim().split(/\s+/).filter(Boolean).length / 220)) });
   }
   if (articleRows.length) {
     const { error } = await db.from('edition_articles').insert(articleRows);
