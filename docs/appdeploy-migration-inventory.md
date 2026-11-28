@@ -1,4 +1,6 @@
-# AppDeploy migration inventory
+# AppDeploy migration inventory (historical)
+
+> This document records the original migration plan and legacy runtime. It is not the current deployment guide. Atrito now runs on Vercel and Supabase; see the repository [README](../README.md) for current routes, secrets, cron schedule, and operations.
 
 This note records the legacy runtime contract for migration. It contains no private preference values, agenda entries, credentials, or imported production data.
 
@@ -14,8 +16,8 @@ This note records the legacy runtime contract for migration. It contains no priv
 | Legacy route | Access | Replacement |
 | --- | --- | --- |
 | `GET /api/edition` | owner-only | `GET /api/v1/edition/latest` |
-| `POST /api/edition/refresh` | owner-only | `POST /api/v1/edition/run` |
-| `GET /api/pulse` | owner-only | `GET /api/v1/pulse` |
+| `POST /api/edition/refresh` | owner-only | `POST /api/v1/edition/refresh` |
+| `GET /api/pulse` | owner-only | `GET /api/v1/dashboard/metrics` |
 | `POST /api/articles/feedback` | owner-only | `POST /api/v1/articles/feedback` |
 | `GET /feed.xml` | public | Preserve as public RSS; never include personal agenda |
 
@@ -61,9 +63,9 @@ Parallel discovery remains supplementary. Deterministic feed collection, normali
 7. Switch the 07:00 trigger once; keep AppDeploy available for rollback until the first week is accepted.
 8. Only then revoke old credentials and retire AppDeploy.
 
-## Current external setup state
+## External setup at the time of this inventory
 
 - Public GitHub repository: `brtrombin/atrito`.
 - Work branch: `migration/foundation`.
-- Vercel team authorization: granted.
-- At last check, this team had no Vercel project and no Supabase integration configuration. Provision Supabase through the Vercel Marketplace before writing provider-specific code; use a free plan unless the owner explicitly chooses otherwise.
+- Vercel team authorization was granted.
+- The note that no Vercel project or Supabase integration existed was true only when this inventory was written. It is superseded by the current project configuration and must not guide deployment work.
