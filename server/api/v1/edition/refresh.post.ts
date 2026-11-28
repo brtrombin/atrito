@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, setResponseHeader } from 'nitro/h3';
 import { start } from 'workflow/api';
+import { HookConflictError } from 'workflow/errors';
 import { dailyEditionWorkflow } from '../../../../workflows/daily-edition.js';
 import { adminClient } from '../../../supabase.js';
 
@@ -29,8 +30,14 @@ export default defineEventHandler(async (event) => {
 
   try {
     const date = issueDate();
-    const run = await start(dailyEditionWorkflow, [date]);
-    return { started: true, issue_date: date, run_id: run.runId };
+    const token = `atrito:daily-edition:${data.user.id}:${date}`;
+    try {
+      const run = await start(dailyEditionWorkflow, [date], { experimental_hook: { token } });
+      return { started: true, issue_date: date, run_id: run.runId };
+    } catch (error) {
+      if (!HookConflictError.is(error)) throw error;
+      return { started: false, already_running: true, issue_date: date, run_id: error.conflictingRunId };
+    }
   } catch (error) {
     console.error('atrito.edition.refresh_failed', {
       name: error instanceof Error ? error.name : 'UnknownError',
