@@ -1,4 +1,4 @@
-import { FatalError, sleep } from 'workflow';
+import { FatalError } from 'workflow';
 import { adminClient } from '../server/supabase.js';
 import { parseCulturalEventSnapshot, parseEventRadar, type EventRadarCulturalEvent } from './event-radar.js';
 
@@ -229,23 +229,115 @@ async function loadContext(issueDate: string): Promise<Context> {
   return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, ratingSignals, personalEvents, culturalEvents: cultureSnapshot.length ? cultureSnapshot : eventRadar?.culturalEvents ?? [], excludedUrls, recoverableArticles };
 }
 
-async function createResearchTask(issueDate: string): Promise<string> {
+type FeedSource = { name: string; url: string; region: Item['region']; kind: 'news'|'essay'; };
+
+const feedSources: FeedSource[] = [
+  { name: 'Sul21', url: 'https://sul21.com.br/feed/', region: 'rs', kind: 'news' },
+  { name: 'Agência Pública', url: 'https://apublica.org/feed/', region: 'brazil', kind: 'news' },
+  { name: 'Brasil de Fato', url: 'https://www.brasildefato.com.br/feed/', region: 'brazil', kind: 'news' },
+  { name: 'Outras Palavras', url: 'https://outraspalavras.net/feed/', region: 'brazil', kind: 'essay' },
+  { name: 'Jacobin Brasil', url: 'https://jacobin.com.br/feed/', region: 'brazil', kind: 'essay' },
+  { name: 'MST', url: 'https://mst.org.br/feed/', region: 'brazil', kind: 'news' },
+  { name: 'Prensa Latina Brasil', url: 'https://www.prensalatina.com.br/feed/', region: 'latin_america', kind: 'news' },
+  { name: 'TeleSUR English', url: 'https://www.telesurenglish.net/rss/', region: 'latin_america', kind: 'news' },
+  { name: 'Jacobin América Latina', url: 'https://jacobinlat.com/feed/', region: 'latin_america', kind: 'essay' },
+  { name: 'Le Monde Americas', url: 'https://www.lemonde.fr/en/americas/rss_full.xml', region: 'world', kind: 'news' },
+  { name: 'The Guardian World', url: 'https://www.theguardian.com/world/rss', region: 'world', kind: 'news' },
+  { name: 'Aeon Essays', url: 'https://aeon.co/feed.rss', region: 'essay', kind: 'essay' },
+  { name: 'Outras Palavras — ensaios', url: 'https://outraspalavras.net/feed/', region: 'essay', kind: 'essay' },
+];
+
+function decodeXml(value: string) {
+  return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'");
+}
+
+function xmlText(block: string, names: string[]) {
+  for (const name of names) {
+    const match = block.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}\\s*>`, 'i'));
+    if (match) return decodeXml(match[1]).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  return '';
+}
+
+function inferRegion(source: FeedSource, title: string, excerpt: string): Item['region'] {
+  if (source.region === 'rs') return 'rs';
+  if (source.region === 'world') return 'world';
+  if (source.region === 'latin_america') return 'latin_america';
+  const text = `${title} ${excerpt}`.toLocaleLowerCase('pt-BR');
+  if (/argentina|bol[ií]via|chile|col[oô]mbia|cuba|equador|guatemala|haiti|honduras|m[eé]xico|nicar[aá]gua|paraguai|per[uú]|uruguai|venezuela|latino-american|latin america/.test(text)) return 'latin_america';
+  if (/guerra na ucr[aâ]nia|gaza|israel|palestina|sud[aã]o|congo|ir[aã]|eua|estados unidos|china|europa|africa|global/.test(text)) return 'world';
+  return source.region;
+}
+
+async function fetchFeed(source: FeedSource): Promise<Item[]> {
+  try {
+    const response = await fetch(source.url, { headers: { accept: 'application/rss+xml, application/atom+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(9000) });
+    if (!response.ok) return [];
+    const xml = await response.text();
+    if (xml.length > 4_000_000) return [];
+    const blocks = [...xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)].map(match => match[2]);
+    return blocks.slice(0, 40).flatMap(block => {
+      const title = xmlText(block, ['title']);
+      const linkTag = block.match(/<link(?:\s[^>]*?href=["']([^"']+)["'][^>]*)?\s*\/?>/i);
+      const link = xmlText(block, ['link']) || linkTag?.[1] || '';
+      const url = canonicalUrl(link);
+      const date = xmlText(block, ['pubDate','published','updated','dc:date','date']);
+      const timestamp = date ? Date.parse(date) : NaN;
+      const published = Number.isFinite(timestamp) ? new Date(timestamp).toISOString() : '';
+      const excerpt = xmlText(block, ['description','summary','content:encoded','content']);
+      if (!title || !url || !published || !excerpt || new Date(published).getTime() > Date.now() + 86400000) return [];
+      const age = (Date.now() - Date.parse(published)) / 3600000;
+      if (age > (source.kind === 'essay' ? 24 * 42 : 24 * 5)) return [];
+      const section = source.kind;
+      const region = inferRegion(source, title, excerpt);
+      return [{ title, translated_title: title, original_title: title, original_language: 'unknown', url,
+        source_name: source.name, published_at: published, region, section,
+        summary: excerpt.slice(0, 2400), reading_summary: '', editorial_body: '', reading_minutes: 0,
+        image_url: '', image_alt: '', supporting_urls: [] }];
+    });
+  } catch (error) {
+    console.warn('atrito.daily.feed_unavailable', { source: source.name, error: String(error) });
+    return [];
+  }
+}
+
+async function researchEditionFromFeeds(context: Context): Promise<{ output: { content: EditionResearch; basis: unknown[] } }> {
   'use step';
-  // Private profile, calendar, ratings, and reading history stay in the app database and are not sent to the research vendor.
-  const apiKey = process.env.PARALLEL_API_KEY;
-  if (!apiKey) throw new FatalError('Parallel API is not configured.');
+  const feedItems = (await Promise.all(feedSources.map(source => fetchFeed(source)))).flat();
+  const byUrl = new Map<string, Item>();
+  for (const item of feedItems) {
+    if (context.excludedUrls.has(item.url)) continue;
+    const previous = byUrl.get(item.url);
+    if (!previous || (item.section === 'essay' && previous.section !== 'essay')) byUrl.set(item.url, item);
+  }
+  const candidates = [...byUrl.values()].sort((a, b) => candidateScore(b, context, preferenceProfile(context)) - candidateScore(a, context, preferenceProfile(context)));
+  const selections = [
+    ...candidates.filter(item => item.section === 'news' && item.region === 'rs').slice(0, 3),
+    ...candidates.filter(item => item.section === 'news' && item.region === 'brazil').slice(0, 4),
+    ...candidates.filter(item => item.section === 'news' && item.region === 'latin_america').slice(0, 4),
+    ...candidates.filter(item => item.section === 'news' && item.region === 'world').slice(0, 4),
+    ...candidates.filter(item => item.section === 'essay').slice(0, 7),
+  ];
+  if (selections.length < 5) throw new Error('Poucos feeds públicos responderam; edição preservada sem substituir o conteúdo atual.');
+
+  // Only public feed text and URLs leave the app. The private profile and ratings rank items locally.
+  const inputs = selections.map((item, index) => ({ id: `s${index + 1}`, title: item.title, url: item.url,
+    source: item.source_name, published_at: item.published_at, region: item.region, section: item.section, public_excerpt: item.summary }));
   const prompt = [
-    `Prepare a current daily magazine issue for ${issueDate} (America/Sao_Paulo), based only on public web sources.`,
+    `Prepare a current daily magazine issue for ${context.issueDate} (America/Sao_Paulo), grounded only in the public feed candidates below.`,
     'Return two strong, current news stories about Rio Grande do Sul; two about Brazil; two about Latin America; two about the rest of the world; and at least three substantial essays. Add up to six essays only when each is genuinely new, intellectually substantial, and strong for this reader; never pad. At least three of the eight news stories should cover culture, books, exhibitions, festivals, music, film, public ideas or cultural life, spread across regions when strong current reporting exists. Prioritize the reader’s cultural interests alongside labor, politics, rights, science and economics. Avoid routine crime briefs, minor incidents and low-impact government announcements. Use a government release only for a major policy or verified public emergency, preferably corroborated by independent reporting. Prefer news published in the last 72 hours; older items require a genuinely new development. Never duplicate the same event. Reject a candidate if it is merely a routine bulletin, ceremony preview without new reporting, or a minor administrative announcement; replace it with a stronger cultural, social or political story. Prefer essays published within 72 hours, otherwise within 42 days.',
     'Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Do not choose essays from conservative or centrist magazines and think tanks when a strong progressive source exists. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
     'Build an intentionally balanced issue, not a feed of whatever is easiest to find. Culture, books, exhibitions, music, festivals, film, visual arts, ideas and public life deserve space alongside politics, labor, rights, science and economics. Prefer pieces with a clear cultural or social question, original reporting, strong evidence, or a consequential local impact. Avoid crime briefs, routine official announcements, low-impact incidents, celebrity filler and generic economic updates. Rank candidate stories by significance, fit with the reader’s profile, freshness, cultural interest and source quality before selecting them. For essays, select sources with an explicit progressive, socialist, labor, feminist, anti-racist, decolonial or environmental-justice orientation whenever a credible fit exists; reject conservative or centrist essay outlets rather than treating their inclusion as ideological balance.',
     'Verify publication dates, event dates, direct publisher URLs, names, figures and the status of events or decisions. Do not duplicate stories. If the source date is unclear, say so rather than presenting the item as fresh.',
     'For each story, write a separate one-paragraph, 35–50 word Portuguese deck for the home screen. Then write a self-contained, original Portuguese summary of 350–600 words, never over 660 words (a maximum of three minutes at 220 words/minute), for reading inside the app. After that, write substantial original Portuguese coverage: 650–800 words for news and 800–1,000 words for essays. Build all three from verified reporting and linked evidence, never copying a source or pretending to have accessed text you could not verify. The short deck, three-minute summary and full article must each add value without repeating one another. Translate title and texts into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
     'Write a 50–65 word opening in natural Brazilian Portuguese, as a magazine editor addressing one reader. Use two concrete details from two selected stories and make their relation clear in ordinary language. Let the lead fact carry the paragraph; do not summarize every section. Do not use stock phrases, announce the contents, name article counts or regions, list subjects, mention the agenda, or end with a moral. Avoid “Nesta edição”, “O dia pede”, “divide espaço com”, “a cobertura acompanha” and “a agenda reúne”. No Markdown or links.',
-    'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Prioritize exhibitions, openings, fairs, festivals, screenings, live music and public cultural programs. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
+    'Use only candidate URLs provided. Select up to two news items each for RS, Brazil, Latin America and world, plus at least three essays when the candidates support it. If the feed candidates do not support the requested count, return fewer entries instead of inventing facts or adding filler. Do not add cultural events in this research step.',
+    `Public feed candidates (JSON): ${JSON.stringify(inputs)}`,
   ].join('\n\n');
   const output_schema = {
-    type: 'json', json_schema: {
+    type: 'json_schema', json_schema: { name: 'daily_edition', strict: true, schema: {
       type: 'object', additionalProperties: false,
       properties: {
         intro: { type: 'string' },
@@ -253,35 +345,37 @@ async function createResearchTask(issueDate: string): Promise<string> {
         events: { type: 'array', items: eventSchema },
       },
       required: ['intro','articles','events'],
-    },
+    }},
   };
-  const response = await fetch('https://api.parallel.ai/v1/tasks/runs', {
-    method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': apiKey },
-    body: JSON.stringify({ input: prompt, processor: 'pro', task_spec: { output_schema } }),
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!response.ok) throw new Error(`Parallel task creation failed with ${response.status}`);
-  const payload = await response.json() as { run_id?: string };
-  if (!payload.run_id) throw new Error('Parallel task did not return a run ID.');
-  return payload.run_id;
-}
-
-async function readTaskStatus(runId: string): Promise<{ status: string; error?: { message?: string } }> {
-  'use step';
-  const response = await fetch(`https://api.parallel.ai/v1/tasks/runs/${encodeURIComponent(runId)}`, {
-    headers: { 'x-api-key': process.env.PARALLEL_API_KEY ?? '' }, signal: AbortSignal.timeout(12000),
-  });
-  if (!response.ok) throw new Error(`Parallel status check failed with ${response.status}`);
-  return response.json() as Promise<{ status: string; error?: { message?: string } }>;
-}
-
-async function readTaskResult(runId: string): Promise<{ output?: { content?: EditionResearch; basis?: unknown[] } }> {
-  'use step';
-  const response = await fetch(`https://api.parallel.ai/v1/tasks/runs/${encodeURIComponent(runId)}/result`, {
-    headers: { 'x-api-key': process.env.PARALLEL_API_KEY ?? '' }, signal: AbortSignal.timeout(30000),
-  });
-  if (!response.ok) throw new Error(`Parallel result fetch failed with ${response.status}`);
-  return response.json() as Promise<{ output?: { content?: EditionResearch; basis?: unknown[] } }>;
+  const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
+  if (!token) throw new FatalError('AI Gateway OIDC/API auth is unavailable.');
+  const models = ['nvidia/nemotron-3.5-lightning-free','reflection/beam-free'];
+  let lastError: unknown;
+  for (const model of models) {
+    try {
+      const response = await fetch('https://ai-gateway.vercel.sh/v1/chat/completions', {
+        method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ model, messages: [{ role: 'user', content: prompt }], response_format: output_schema, temperature: 0.3 }),
+        signal: AbortSignal.timeout(240000),
+      });
+      if (!response.ok) throw new Error(`AI Gateway returned ${response.status}: ${(await response.text()).slice(0, 300)}`);
+      const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+      const raw = payload.choices?.[0]?.message?.content;
+      if (!raw) throw new Error('AI Gateway returned an empty edition.');
+      const content = JSON.parse(raw) as EditionResearch;
+      const allowed = new Map(inputs.map(item => [item.url, item]));
+      content.articles = content.articles.flatMap(item => {
+        const source = allowed.get(canonicalUrl(item.url) ?? '');
+        if (!source) return [];
+        return [{ ...item, url: source.url, source_name: source.source, published_at: source.published_at,
+          region: source.region as Item['region'], section: source.section as Item['section'],
+          original_title: source.title,
+          image_url: '', image_alt: '', supporting_urls: item.supporting_urls.filter(url => allowed.has(canonicalUrl(url) ?? '')) }];
+      });
+      return { output: { content, basis: inputs.map(({url, source, published_at}) => ({url, source, published_at})) } };
+    } catch (error) { lastError = error; console.warn('atrito.daily.model_unavailable', { model, error: String(error) }); }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Free AI Gateway models were unavailable.');
 }
 
 function canonicalUrl(value: string) {
@@ -503,17 +597,6 @@ async function publishEdition(context: Context, result: { output?: { content?: E
 export async function dailyEditionWorkflow(issueDate: string) {
   'use workflow';
   const context = await loadContext(issueDate);
-  const taskId = await createResearchTask(issueDate);
-  for (let attempt = 0; attempt < 120; attempt++) {
-    await sleep('30s');
-    const status = await readTaskStatus(taskId);
-    if (status.status === 'failed' || status.status === 'cancelled') {
-      throw new FatalError(`Parallel task ${status.status}: ${status.error?.message || 'no detail'}`);
-    }
-    if (status.status === 'completed') {
-      const result = await readTaskResult(taskId);
-      return await publishEdition(context, result);
-    }
-  }
-  throw new FatalError('Parallel research exceeded the one-hour editorial window.');
+  const result = await researchEditionFromFeeds(context);
+  return await publishEdition(context, result);
 }
