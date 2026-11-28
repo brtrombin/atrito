@@ -38,6 +38,13 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       if (feedbackError) throw feedbackError;
       for (const feedback of feedbackRows ?? []) ratings.set(feedback.article_id, feedback.rating);
     }
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+    const { data: workflowRun, error: workflowError } = await db.from('workflow_runs')
+      .select('status,started_at,finished_at')
+      .eq('user_id', user.id)
+      .eq('issue_date', data?.issue_date ?? today)
+      .maybeSingle();
+    if (workflowError) throw workflowError;
     const events = ((data?.edition_events ?? []) as Array<Record<string, unknown>>)
       .sort((a, b) => Number(a.position) - Number(b.position))
       .map(row => ({
@@ -73,7 +80,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     res.statusCode = 200;
     res.setHeader('cache-control', 'private, no-store');
     res.setHeader('content-type', 'application/json; charset=utf-8');
-    res.end(JSON.stringify({ edition: data ? { id: data.id, issue_date: data.issue_date, status: data.status, intro: data.intro, published_at: data.published_at, articles, events, personal_events: personalEvents } : null }));
+    res.end(JSON.stringify({ edition: data ? { id: data.id, issue_date: data.issue_date, status: data.status, intro: data.intro, published_at: data.published_at, articles, events, personal_events: personalEvents } : null, workflow: workflowRun ? { status: workflowRun.status, started_at: workflowRun.started_at, finished_at: workflowRun.finished_at } : null }));
   } catch {
     res.statusCode = 500;
     res.setHeader('content-type', 'application/json; charset=utf-8');
