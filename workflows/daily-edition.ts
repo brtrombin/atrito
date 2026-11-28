@@ -594,9 +594,23 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   return { issueDate: context.issueDate, counts, status: complete ? 'published' : 'partial' };
 }
 
+async function recordResearchFailure(context: Context, error: unknown) {
+  'use step';
+  const summary = error instanceof Error ? error.message.slice(0, 240) : 'Daily research failed.';
+  const { error: updateError } = await adminClient().from('workflow_runs').update({
+    status: 'failed', current_step: 'failed', finished_at: new Date().toISOString(), error_summary: summary,
+  }).eq('id', context.workflowRunId);
+  if (updateError) console.error('atrito.daily.failure_record_failed', { message: updateError.message });
+}
+
 export async function dailyEditionWorkflow(issueDate: string) {
   'use workflow';
   const context = await loadContext(issueDate);
-  const result = await researchEditionFromFeeds(context);
-  return await publishEdition(context, result);
+  try {
+    const result = await researchEditionFromFeeds(context);
+    return await publishEdition(context, result);
+  } catch (error) {
+    await recordResearchFailure(context, error);
+    throw error;
+  }
 }
