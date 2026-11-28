@@ -77,6 +77,26 @@ function timeLabel(value?: string | null) {
   return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }).format(new Date(value));
 }
 
+function readingSummary(story: Story) {
+  if (story.reading_summary?.trim()) return story.reading_summary.trim();
+  if (!story.editorial_body?.trim()) return story.summary;
+
+  // Older editions only stored a short deck. Build a useful local fallback
+  // from the article body until the next generated edition has an authored summary.
+  const paragraphs = story.editorial_body.split(/\n\s*\n/).map(value => value.trim()).filter(Boolean);
+  const sentences = paragraphs.flatMap(paragraph => paragraph.match(/[^.!?]+[.!?]+(?:[”’\"])?|[^.!?]+$/g) || [paragraph]);
+  const selected: string[] = [];
+  let words = 0;
+  for (const sentence of sentences) {
+    const clean = sentence.trim();
+    const count = clean.split(/\s+/).filter(Boolean).length;
+    if (!clean || (words >= 480 && selected.length > 0)) break;
+    selected.push(clean);
+    words += count;
+  }
+  return selected.join(' ');
+}
+
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
@@ -403,7 +423,10 @@ export default function App() {
       {session && <section className="articles" aria-label={activeShelf === 'saved' ? 'Artigos guardados' : 'Artigos da edição'}>
         <div className="section-heading"><BookOpen size={18} /><h2>{activeShelf === 'saved' ? 'Sua biblioteca' : 'Leitura de hoje'}</h2><span>{visibleStories.length} TEXTOS</span></div>
         {activeShelf === 'saved' && visibleStories.length === 0 && <p className="agenda-empty">As matérias que você guardar aparecem aqui para voltar a elas depois.</p>}
-        {visibleStories.map((story, index) => <article className="story" key={story.id}>
+        {visibleStories.map((story, index) => {
+          const summary = readingSummary(story);
+          const minutes = Math.min(3, Math.max(1, Math.ceil(summary.split(/\s+/).filter(Boolean).length / 220)));
+          return <article className="story" key={story.id}>
           <div className="story-index">{String(index + 1).padStart(2, '0')}</div>
           <div className="story-content">
             <p className="story-meta">{story.section === 'essay' ? 'ENSAIO' : 'NOTÍCIA'} · {story.source_name}{story.reading_minutes ? ' · ' + story.reading_minutes + ' MIN' : ''}</p>
@@ -416,8 +439,8 @@ export default function App() {
               <button type="button" aria-expanded={openSummaryId === story.id} onClick={() => setOpenSummaryId(openSummaryId === story.id ? null : story.id)}>{openSummaryId === story.id ? 'FECHAR RESUMO' : 'LER RESUMO · ATÉ 3 MIN'}</button>
             </div>
             {openSummaryId === story.id && <div className="reading-panel">
-              <p className="story-meta">RESUMO · {Math.min(3, Math.max(1, Math.ceil((story.reading_summary || story.summary).trim().split(/\s+/).filter(Boolean).length / 220)))} MIN DE LEITURA</p>
-              <div className="story-body">{(story.reading_summary || story.summary).split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>
+              <p className="story-meta">RESUMO · ATÉ {minutes} MIN DE LEITURA{!story.reading_summary && story.editorial_body ? ' · EXTRAÍDO DA MATÉRIA' : ''}</p>
+              <div className="story-body">{summary.split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>
               {story.editorial_body && <button className="full-text-toggle" type="button" aria-expanded={openFullTextId === story.id} onClick={() => setOpenFullTextId(openFullTextId === story.id ? null : story.id)}>{openFullTextId === story.id ? 'FECHAR MATÉRIA COMPLETA' : 'LER MATÉRIA COMPLETA'}</button>}
               {openFullTextId === story.id && story.editorial_body && <div className="story-body full-story-body">{story.editorial_body.split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>}
               <div className="story-actions detail-actions">
@@ -436,7 +459,8 @@ export default function App() {
               {ratingSaving === story.id && <span aria-live="polite">SALVANDO</span>}
             </div>
           </div>
-        </article>)}
+          </article>;
+        })}
       </section>}
 
       <footer><span>ATRITO · REVISTA MATINAL</span><span>FEITO PARA LER COM ATENÇÃO</span></footer>
