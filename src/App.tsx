@@ -198,7 +198,7 @@ export default function App() {
     setRefreshing(true);
     setNotice('Apurando notícias, cultura e ensaios para esta edição…');
     try {
-      const response = await fetch('/api/v1/edition/latest', {
+      const response = await fetch('/api/v1/cron/daily', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + session.access_token },
       });
