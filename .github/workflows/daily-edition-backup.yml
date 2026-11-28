@@ -1,0 +1,51 @@
+name: Daily edition backup trigger
+
+on:
+  schedule:
+    # Vercel Cron runs at 10:00 UTC; this is a delayed idempotent fallback at 07:17 in Porto Alegre.
+    - cron: '17 10 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: atrito-daily-edition-backup
+  cancel-in-progress: false
+
+jobs:
+  trigger-production-cron:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the protected Vercel cron secret
+        env:
+          CRON_SECRET: ${{ secrets.ATRI_TO_CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Missing the ATRI_TO_CRON_SECRET repository Actions secret." >&2
+            exit 1
+          fi
+
+      - name: Trigger the idempotent production cron route
+        env:
+          CRON_SECRET: ${{ secrets.ATRI_TO_CRON_SECRET }}
+        run: |
+          response_file="$(mktemp)"
+          status="$(curl --silent --show-error --max-time 60 \
+            --output "$response_file" --write-out '%{http_code}' \
+            --request POST \
+            --header "Authorization: Bearer $CRON_SECRET" \
+            --header 'Content-Type: application/json' \
+            https://atrito-ten.vercel.app/api/v1/cron/daily)"
+          cat "$response_file"
+          if [ "$status" != "200" ] && [ "$status" != "202" ]; then
+            echo "Production cron endpoint returned HTTP $status." >&2
+            exit 1
+          fi
+          node - "$response_file" <<'NODE'
+          const fs = require('node:fs');
+          const result = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          if (!result.started && !result.already_published && !result.in_progress) {
+            throw new Error('Production cron did not confirm a started or already-running edition.');
+          }
+          NODE
