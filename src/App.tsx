@@ -215,7 +215,7 @@ export default function App() {
       }
 
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-      for (let attempt = 0; attempt < 20; attempt++) {
+      for (let attempt = 0; attempt < 60; attempt++) {
         await new Promise(resolve => window.setTimeout(resolve, 15000));
         const latest = await fetch('/api/v1/edition/latest', {
           headers: { Authorization: 'Bearer ' + session.access_token },
