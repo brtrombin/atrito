@@ -67,6 +67,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
           title: row.translated_title || article?.title,
           original_title: row.original_title || null,
           original_language: metadata?.original_language || null,
+          reading_summary: metadata?.reading_summary || null,
           image_url: metadata?.hero_image_url || null,
           image_alt: metadata?.image_alt || '',
           editorial_body: metadata?.editorial_body || null,

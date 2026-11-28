@@ -1,7 +1,7 @@
 import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
 import { authenticatedUser } from '../../../server/auth.js';
 
-const B3_URL = 'https://www.b3.com.br/pt_br/market-data-e-indices/servicos-de-dados/market-data/cotacoes/indices.htm';
+const IBOV_URL = 'https://query1.finance.yahoo.com/v8/finance/chart/%5EBVSP?range=5d&interval=1d';
 
 function partsInSaoPaulo(date: Date) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -32,13 +32,14 @@ async function getDollar() {
 }
 
 async function getIbovespa() {
-  const response = await fetch(B3_URL, { headers: { accept: 'text/html' }, signal: AbortSignal.timeout(8000) });
+  const response = await fetch(IBOV_URL, { headers: { accept: 'application/json', 'user-agent': 'Atrito/1.0 (personal reading dashboard)' }, signal: AbortSignal.timeout(8000) });
   if (!response.ok) throw new Error('upstream');
-  const html = await response.text();
-  const text = html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ');
-  const match = text.match(/Total de pontos:\s*([\d.,]+).*?Variação percentual atual:\s*([-+\d.,]+)%/i);
-  if (!match) return null;
-  return { points: Number(match[1].replace(/\./g,'').replace(',','.')), change: Number(match[2].replace(',','.')), updated_at: new Date().toISOString() };
+  const payload = await response.json() as { chart?: { result?: Array<{ meta?: Record<string, unknown> }> } };
+  const meta = payload.chart?.result?.[0]?.meta;
+  const points = Number(meta?.regularMarketPrice);
+  const previousClose = Number(meta?.chartPreviousClose ?? meta?.previousClose);
+  if (!Number.isFinite(points) || !Number.isFinite(previousClose) || previousClose === 0) return null;
+  return { points, change: ((points - previousClose) / previousClose) * 100, updated_at: new Date().toISOString() };
 }
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
@@ -79,6 +80,6 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     weather,
     dollar: dollarResult.status === 'fulfilled' ? dollarResult.value : null,
     ibovespa: ibovResult.status === 'fulfilled' ? ibovResult.value : null,
-    sources: { weather: 'https://open-meteo.com/', dollar: 'https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes', ibovespa: B3_URL },
+    sources: { weather: 'https://open-meteo.com/', dollar: 'https://www.bcb.gov.br/estabilidadefinanceira/historicocotacoes', ibovespa: 'https://finance.yahoo.com/quote/%5EBVSP/' },
   }));
 }

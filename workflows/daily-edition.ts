@@ -6,6 +6,7 @@ type Context = {
   workflowRunId: string;
   issueDate: string;
   preferences: unknown;
+  ratingSignals: Array<{ rating: number; title: string; source_name: string; region: string; kind: string; excerpt: string }>;
   personalEvents: Array<Record<string, unknown>>;
   excludedUrls: Set<string>;
   recoverableArticles: Item[];
@@ -14,7 +15,7 @@ type Context = {
 type Item = {
   title: string; translated_title: string; original_title: string; original_language: string;
   url: string; source_name: string; published_at: string; region: 'rs'|'brazil'|'latin_america'|'world'|'essay';
-  section: 'news'|'essay'; summary: string; editorial_body: string; reading_minutes: number;
+  section: 'news'|'essay'; summary: string; reading_summary: string; editorial_body: string; reading_minutes: number;
   image_url: string; image_alt: string; supporting_urls: string[];
 };
 
@@ -35,11 +36,12 @@ const articleSchema = {
     original_language: { type: 'string' }, url: { type: 'string' }, source_name: { type: 'string' },
     published_at: { type: 'string' }, region: { type: 'string', enum: ['rs','brazil','latin_america','world','essay'] },
     section: { type: 'string', enum: ['news','essay'] }, summary: { type: 'string' },
+    reading_summary: { type: 'string', description: 'A self-contained, original Brazilian Portuguese summary of 350–600 words, never more than 660 words (3 minutes at 220 words/minute). Explain the central facts, context and stakes; do not copy the source. Separate paragraphs with blank lines.' },
     editorial_body: { type: 'string', description: 'News: 650–800 words; essays: 800–1,000 words, in original Portuguese prose based on verified sources and never copied from a source. Begin with the concrete event or argument, not the headline or deck. Develop detail, context, evidence, lived effects, and the stakes in distinct paragraphs. Avoid formulaic caveats and generic endings. Use uncertainty only when material. Separate paragraphs with blank lines.' },
     reading_minutes: { type: 'integer' }, image_url: { type: 'string' },
     image_alt: { type: 'string' }, supporting_urls: { type: 'array', items: { type: 'string' } },
   },
-  required: ['title','translated_title','original_title','original_language','url','source_name','published_at','region','section','summary','editorial_body','reading_minutes','image_url','image_alt','supporting_urls'],
+  required: ['title','translated_title','original_title','original_language','url','source_name','published_at','region','section','summary','reading_summary','editorial_body','reading_minutes','image_url','image_alt','supporting_urls'],
 } as const;
 
 const eventSchema = {
@@ -60,26 +62,62 @@ function todayInSaoPaulo() {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-function parsePersonalRadar(markdown: string, issueDate: string) {
-  const start = markdown.indexOf('### Já na agenda do Bruno');
-  if (start < 0) return [];
-  const end = markdown.indexOf('### ', start + 4);
-  const section = markdown.slice(start, end < 0 ? undefined : end);
-  const issue = new Date(issueDate + 'T12:00:00-03:00');
-  const year = issue.getUTCFullYear();
-  const events = [];
-  const rowPattern = /^\|\s*[^|]*?\b(\d{1,2})\/(\d{1,2})(?:,\s*(\d{1,2})h)?\s*\|\s*([^|]+)\|/gm;
-  for (const match of section.matchAll(rowPattern)) {
-    const day = Number(match[1]); const month = Number(match[2]); const hour = match[3] ? Number(match[3]) : null;
-    const title = match[4].split('|')[0].trim();
-    let eventYear = year;
-    if (month < issue.getMonth() + 1) eventYear++;
-    const eventDate = `${eventYear}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    if (!title || eventDate < issueDate) continue;
-    const startsAt = hour === null ? null : `${eventDate}T${String(hour).padStart(2,'0')}:00:00-03:00`;
-    events.push({ title, event_date: eventDate, starts_at: startsAt, ends_at: null, location: null, notes: null });
+function unescapeIcs(value: string) {
+  return value.replace(/\\n/gi, '\n').replace(/\\,/g, ',').replace(/\\;/g, ';').replace(/\\\\/g, '\\').trim();
+}
+
+function parseIcalendar(text: string, issueDate: string) {
+  const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+  const events: Array<Record<string, unknown>> = [];
+  let current: Record<string, string> | null = null;
+  for (const line of lines) {
+    if (line === 'BEGIN:VEVENT') { current = {}; continue; }
+    if (line === 'END:VEVENT') {
+      if (!current || current.STATUS?.toUpperCase() === 'CANCELLED' || !current.SUMMARY || !current.DTSTART) { current = null; continue; }
+      const datePart = current.DTSTART.match(/^(\d{4})(\d{2})(\d{2})/);
+      if (!datePart) { current = null; continue; }
+      const eventDate = `${datePart[1]}-${datePart[2]}-${datePart[3]}`;
+      if (eventDate < issueDate) { current = null; continue; }
+      const isDateOnly = /VALUE=DATE/i.test(current.DTSTART_PARAMS ?? '') || /^\d{8}$/.test(current.DTSTART);
+      const timePart = current.DTSTART.match(/^\d{4}\d{2}\d{2}T(\d{2})(\d{2})(\d{2})?(Z)?$/);
+      const startsAt = isDateOnly || !timePart ? null : new Date(`${eventDate}T${timePart[1]}:${timePart[2]}:${timePart[3] ?? '00'}${timePart[4] ? 'Z' : '-03:00'}`).toISOString();
+      events.push({
+        title: unescapeIcs(current.SUMMARY), event_date: eventDate, starts_at: startsAt,
+        ends_at: null, location: current.LOCATION ? unescapeIcs(current.LOCATION) : null,
+        notes: current.DESCRIPTION ? unescapeIcs(current.DESCRIPTION).slice(0, 1000) : null,
+        source: 'icloud_calendar',
+      });
+      current = null;
+      continue;
+    }
+    if (!current) continue;
+    const split = line.indexOf(':');
+    if (split < 1) continue;
+    const key = line.slice(0, split);
+    const value = line.slice(split + 1);
+    const match = key.match(/^([A-Z-]+)(;.*)?$/i);
+    if (!match) continue;
+    const field = match[1].toUpperCase();
+    current[field] = value;
+    if (field === 'DTSTART') current.DTSTART_PARAMS = match[2] ?? '';
   }
   return events;
+}
+
+async function loadICloudCalendarEvents(issueDate: string) {
+  const rawUrl = process.env.ATRI_TO_ICAL_URL?.trim();
+  if (!rawUrl) return null;
+  let url: URL;
+  try { url = new URL(rawUrl); } catch { throw new FatalError('The iCloud calendar feed URL is invalid.'); }
+  if (url.protocol !== 'https:' || !/(^|\.)icloud\.com$/i.test(url.hostname)) {
+    throw new FatalError('The private calendar feed must use HTTPS on an iCloud domain.');
+  }
+  const response = await fetch(url, { headers: { accept: 'text/calendar' }, redirect: 'error', signal: AbortSignal.timeout(12000) });
+  if (!response.ok) throw new Error(`iCloud calendar feed returned ${response.status}`);
+  const text = await response.text();
+  if (text.length > 2_000_000) throw new Error('iCloud calendar feed exceeded the size limit.');
+  const maximumDate = new Date(new Date(issueDate + 'T12:00:00-03:00').getTime() + 7 * 86400000).toISOString().slice(0,10);
+  return parseIcalendar(text, issueDate).filter(event => String(event.event_date) <= maximumDate);
 }
 
 async function loadContext(issueDate: string): Promise<Context> {
@@ -118,6 +156,19 @@ async function loadContext(issueDate: string): Promise<Context> {
     .select('canonical_url,title,source_name,published_at,raw_excerpt,region,kind,metadata,first_seen_at')
     .gte('first_seen_at', historyCutoff).limit(1500);
   if (historyError) throw historyError;
+  const { data: feedback, error: feedbackError } = await db.from('article_feedback')
+    .select('rating,articles(title,source_name,region,kind,raw_excerpt)')
+    .eq('user_id', user.id).order('created_at', { ascending: false }).limit(500);
+  if (feedbackError) throw feedbackError;
+  const ratingSignals = (feedback ?? []).flatMap(row => {
+    const related = Array.isArray(row.articles) ? row.articles[0] : row.articles;
+    const article = related as unknown as Record<string, unknown> | null;
+    if (!article) return [];
+    return [{
+      rating: Number(row.rating), title: String(article.title ?? ''), source_name: String(article.source_name ?? ''),
+      region: String(article.region ?? ''), kind: String(article.kind ?? ''), excerpt: String(article.raw_excerpt ?? ''),
+    }];
+  });
   const excludedUrls = new Set((history ?? [])
     .filter(row => row.first_seen_at < issueStart)
     .map(row => row.canonical_url));
@@ -151,39 +202,39 @@ async function loadContext(issueDate: string): Promise<Context> {
       original_language: typeof metadata.original_language === 'string' ? metadata.original_language : 'pt',
       url, source_name: String(row.source_name ?? new URL(url).hostname),
       published_at: String(row.published_at ?? issueDate), region: region as Item['region'], section,
-      summary: String(row.raw_excerpt ?? ''), editorial_body: body, reading_minutes: Math.max(1, Math.ceil(words / 220)),
+      summary: String(row.raw_excerpt ?? ''), reading_summary: typeof metadata.reading_summary === 'string' ? metadata.reading_summary : '', editorial_body: body, reading_minutes: Math.max(1, Math.ceil(words / 220)),
       image_url: typeof metadata.hero_image_url === 'string' ? metadata.hero_image_url : '',
       image_alt: typeof metadata.image_alt === 'string' ? metadata.image_alt : '', supporting_urls: supporting,
     }];
   });
-  const { data: personal, error: personalError } = await db.from('personal_events')
-    .select('title,starts_at,ends_at,event_date,location,notes').eq('user_id', user.id)
-    .gte('event_date', issueDate).lte('event_date', new Date(new Date(issueDate + 'T12:00:00-03:00').getTime() + 7 * 86400000).toISOString().slice(0,10))
-    .order('event_date').limit(100);
-  if (personalError) throw personalError;
-  const radarEvents = parsePersonalRadar(process.env.ATRI_TO_EVENT_RADAR_MD ?? '', issueDate);
-  const personalEvents = [...(personal ?? [])];
-  for (const event of radarEvents) {
-    if (!personalEvents.some(row => row.event_date === event.event_date && row.title === event.title)) personalEvents.push(event);
+  const calendarEvents = await loadICloudCalendarEvents(issueDate);
+  let personalEvents: Array<Record<string, unknown>>;
+  if (calendarEvents) {
+    personalEvents = calendarEvents;
+  } else {
+    const { data: personal, error: personalError } = await db.from('personal_events')
+      .select('title,starts_at,ends_at,event_date,location,notes').eq('user_id', user.id)
+      .gte('event_date', issueDate).lte('event_date', new Date(new Date(issueDate + 'T12:00:00-03:00').getTime() + 7 * 86400000).toISOString().slice(0,10))
+      .order('event_date').limit(100);
+    if (personalError) throw personalError;
+    personalEvents = [...(personal ?? [])];
   }
   await db.from('workflow_steps').upsert({ run_id: workflowRun.id, step_name: 'load_context', status: 'succeeded', attempt: 1, finished_at: new Date().toISOString() }, { onConflict: 'run_id,step_name' });
-  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, personalEvents, excludedUrls, recoverableArticles };
+  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, ratingSignals, personalEvents, excludedUrls, recoverableArticles };
 }
 
-async function createResearchTask(issueDate: string, editorialProfile: string): Promise<string> {
+async function createResearchTask(issueDate: string): Promise<string> {
   'use step';
-  // This request deliberately contains no personal calendar, event-radar, rating, history, or profile data.
+  // Private profile, calendar, ratings, and reading history stay in the app database and are not sent to the research vendor.
   const apiKey = process.env.PARALLEL_API_KEY;
   if (!apiKey) throw new FatalError('Parallel API is not configured.');
-  const profile = editorialProfile.trim().slice(0, 8000);
   const prompt = [
     `Prepare a current daily magazine issue for ${issueDate} (America/Sao_Paulo), based only on public web sources.`,
     'Return two strong, current news stories about Rio Grande do Sul; two about Brazil; two about Latin America; two about the rest of the world; and at least three substantial essays. Add up to six essays only when each is genuinely new, intellectually substantial, and strong for this reader; never pad. At least three of the eight news stories should cover culture, books, exhibitions, festivals, music, film, public ideas or cultural life, spread across regions when strong current reporting exists. Prioritize the reader’s cultural interests alongside labor, politics, rights, science and economics. Avoid routine crime briefs, minor incidents and low-impact government announcements. Use a government release only for a major policy or verified public emergency, preferably corroborated by independent reporting. Prefer news published in the last 72 hours; older items require a genuinely new development. Never duplicate the same event. Reject a candidate if it is merely a routine bulletin, ceremony preview without new reporting, or a minor administrative announcement; replace it with a stronger cultural, social or political story. Prefer essays published within 72 hours, otherwise within 42 days.',
-    'EDITORIAL PROFILE FROM THE READER: ' + (profile || 'No profile text is available. Use the stated editorial direction below.'),
-    'Use the profile to guide topic selection, not to repeat personal information. Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Do not choose essays from conservative or centrist magazines and think tanks when a strong progressive source exists. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
+    'Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Do not choose essays from conservative or centrist magazines and think tanks when a strong progressive source exists. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
     'Build an intentionally balanced issue, not a feed of whatever is easiest to find. Culture, books, exhibitions, music, festivals, film, visual arts, ideas and public life deserve space alongside politics, labor, rights, science and economics. Prefer pieces with a clear cultural or social question, original reporting, strong evidence, or a consequential local impact. Avoid crime briefs, routine official announcements, low-impact incidents, celebrity filler and generic economic updates. Rank candidate stories by significance, fit with the reader’s profile, freshness, cultural interest and source quality before selecting them. For essays, select sources with an explicit progressive, socialist, labor, feminist, anti-racist, decolonial or environmental-justice orientation whenever a credible fit exists; reject conservative or centrist essay outlets rather than treating their inclusion as ideological balance.',
     'Verify publication dates, event dates, direct publisher URLs, names, figures and the status of events or decisions. Do not duplicate stories. If the source date is unclear, say so rather than presenting the item as fresh.',
-    'For each story, write a separate 35–50 word Portuguese deck that tells the reader what happened and why it matters without repeating the headline. Then write substantial original Portuguese coverage: 650–800 words for news and 800–1,000 words for essays. Build it from verified reporting and linked evidence, never copying a source or pretending to have accessed text you could not verify. Give the reader concrete details, context, people affected, conflicting interpretations and stakes in varied paragraphs. Write with the cadence of reported magazine prose, not a research memo. Keep caveats only when they change the reader’s understanding; do not repeatedly narrate what the reporting could not verify. Avoid stock openings, paired “on the one hand” paragraphs and formulaic endings. The deck and body must contribute different information. Translate title and body into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
+    'For each story, write a separate one-paragraph, 35–50 word Portuguese deck for the home screen. Then write a self-contained, original Portuguese summary of 350–600 words, never over 660 words (a maximum of three minutes at 220 words/minute), for reading inside the app. After that, write substantial original Portuguese coverage: 650–800 words for news and 800–1,000 words for essays. Build all three from verified reporting and linked evidence, never copying a source or pretending to have accessed text you could not verify. The short deck, three-minute summary and full article must each add value without repeating one another. Translate title and texts into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
     'Write a 50–65 word opening in natural Brazilian Portuguese, as a magazine editor addressing one reader. Use two concrete details from two selected stories and make their relation clear in ordinary language. Let the lead fact carry the paragraph; do not summarize every section. Do not use stock phrases, announce the contents, name article counts or regions, list subjects, mention the agenda, or end with a moral. Avoid “Nesta edição”, “O dia pede”, “divide espaço com”, “a cobertura acompanha” and “a agenda reúne”. No Markdown or links.',
     'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Prioritize exhibitions, openings, fairs, festivals, screenings, live music and public cultural programs. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
   ].join('\n\n');
@@ -270,6 +321,54 @@ function normalizeDeck(title: string, value: string) {
   return deck.slice(headline.length).replace(/^\s*[:—–-]?\s*/, '').trim();
 }
 
+const ignoredInterestWords = new Set(['para','como','mais','menos','muito','sobre','entre','quando','onde','porque','isso','essa','este','esta','tambem','ainda','depois','antes','cada','todos','todas','alguns','algumas','pode','podem','deve','devem','ser','ter','fazer','fato','tema','questao','leitura','artigo','noticia','ensaio','politica','publico','publica','brasil','mundo']);
+
+function interestTokens(value: string) {
+  return new Set(value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR')
+    .split(/[^a-z0-9]+/).filter(word => word.length > 3 && !ignoredInterestWords.has(word)));
+}
+
+function preferenceProfile(context: Context) {
+  const preferences = context.preferences && typeof context.preferences === 'object' ? context.preferences as Record<string, unknown> : {};
+  const editorialProfile = typeof preferences.editorial_profile === 'string' ? preferences.editorial_profile : process.env.ATRI_TO_EDITORIAL_PROFILE ?? '';
+  const profileTokens = interestTokens(editorialProfile);
+  const positive = new Map<string, number>();
+  const negative = new Map<string, number>();
+  const sourceRatings = new Map<string, { total: number; count: number }>();
+  for (const signal of context.ratingSignals) {
+    const source = signal.source_name.trim().toLocaleLowerCase('pt-BR');
+    if (source) {
+      const current = sourceRatings.get(source) ?? { total: 0, count: 0 };
+      current.total += signal.rating; current.count += 1; sourceRatings.set(source, current);
+    }
+    const target = signal.rating >= 4 ? positive : signal.rating <= 2 ? negative : null;
+    if (!target) continue;
+    for (const token of interestTokens(`${signal.title} ${signal.excerpt}`)) target.set(token, (target.get(token) ?? 0) + (signal.rating >= 4 ? 1 : 1));
+  }
+  return { profileTokens, positive, negative, sourceRatings };
+}
+
+function candidateScore(item: Item, context: Context, profile: ReturnType<typeof preferenceProfile>) {
+  const tokens = interestTokens(`${item.title} ${item.translated_title} ${item.summary} ${item.editorial_body}`);
+  let score = 0;
+  for (const token of tokens) {
+    if (profile.profileTokens.has(token)) score += 1.25;
+    score += Math.min(3, profile.positive.get(token) ?? 0) * 0.9;
+    score -= Math.min(3, profile.negative.get(token) ?? 0) * 1.1;
+  }
+  const source = item.source_name.trim().toLocaleLowerCase('pt-BR');
+  const sourceRating = profile.sourceRatings.get(source);
+  if (sourceRating && sourceRating.count >= 2) score += ((sourceRating.total / sourceRating.count) - 3) * 0.75;
+  if (item.section === 'essay') score += 0.5;
+  if (item.region === 'rs' && tokens.has('porto')) score += 0.2;
+  const published = Date.parse(item.published_at);
+  if (Number.isFinite(published)) {
+    const ageHours = Math.max(0, (Date.now() - published) / 3600000);
+    score += ageHours <= 24 ? 1.5 : ageHours <= 72 ? 0.8 : ageHours <= 24 * 42 ? 0.2 : -1;
+  }
+  return score;
+}
+
 async function publishEdition(context: Context, result: { output?: { content?: EditionResearch; basis?: unknown[] } }) {
   'use step';
   const research = result.output?.content;
@@ -279,11 +378,13 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   for (const item of [...research.articles, ...context.recoverableArticles]) {
     const url = canonicalUrl(item.url);
     const bodyWords = (item.editorial_body ?? '').trim().split(/\s+/).filter(Boolean).length;
+    const summaryWords = (item.reading_summary ?? '').trim().split(/\s+/).filter(Boolean).length;
     const minimumWords = item.section === 'essay' ? 750 : 600;
-    if (!url || bodyWords < minimumWords || context.excludedUrls.has(url)) continue;
+    if (!url || bodyWords < minimumWords || summaryWords < 120 || summaryWords > 660 || context.excludedUrls.has(url)) continue;
     if (!uniqueArticles.has(url)) uniqueArticles.set(url, item);
   }
-  const unseen = [...uniqueArticles.values()];
+  const ranking = preferenceProfile(context);
+  const unseen = [...uniqueArticles.values()].sort((a, b) => candidateScore(b, context, ranking) - candidateScore(a, context, ranking));
   const selected = [
     ...unseen.filter(item => item.section === 'news' && item.region === 'rs').slice(0,2),
     ...unseen.filter(item => item.section === 'news' && item.region === 'brazil').slice(0,2),
@@ -323,6 +424,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
       metadata: {
         editorial_body: item.editorial_body, hero_image_url: canonicalUrl(item.image_url) || '',
         image_alt: item.image_alt || '', original_language: item.original_language || '',
+        original_title: item.original_title || '', reading_summary: item.reading_summary || '',
         supporting_urls: (item.supporting_urls || []).map(canonicalUrl).filter(Boolean),
         research_basis: result.output?.basis || [],
       },
@@ -368,7 +470,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
     let eventId: string;
     if (existingEvent?.id) eventId = existingEvent.id;
     else {
-      const { data, error } = await db.from('personal_events').insert({ ...event, user_id: context.userId, source: 'private_radar', synced_at: new Date().toISOString() }).select('id').single();
+      const { data, error } = await db.from('personal_events').insert({ ...event, user_id: context.userId, source: event.source || 'private_radar', synced_at: new Date().toISOString() }).select('id').single();
       if (error) throw error;
       eventId = data.id;
     }
@@ -394,8 +496,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
 export async function dailyEditionWorkflow(issueDate: string) {
   'use workflow';
   const context = await loadContext(issueDate);
-  const profile = context.preferences && typeof context.preferences === 'object' ? (context.preferences as Record<string, unknown>).editorial_profile : '';
-  const taskId = await createResearchTask(issueDate, typeof profile === 'string' ? profile : '');
+  const taskId = await createResearchTask(issueDate);
   for (let attempt = 0; attempt < 120; attempt++) {
     await sleep('30s');
     const status = await readTaskStatus(taskId);

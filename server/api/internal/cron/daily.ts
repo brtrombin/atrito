@@ -1,5 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
-import { defineEventHandler } from 'h3';
+import { createError, defineEventHandler } from 'h3';
 import { start } from 'workflow/api';
 import { dailyEditionWorkflow } from '../../../../workflows/daily-edition.js';
 import type { ApiRequest, ApiResponse } from '../../../../server/supabase.js';
@@ -28,8 +28,9 @@ function issueDate() {
 }
 
 export default defineEventHandler(async (event) => {
-  const req = event.node.req as ApiRequest;
-  const res = event.node.res as ApiResponse;
+  const req = event.node?.req as ApiRequest | undefined;
+  const res = event.node?.res as ApiResponse | undefined;
+  if (!req || !res) throw createError({ statusCode: 500, statusMessage: 'request_unavailable' });
   res.setHeader('cache-control', 'no-store');
   res.setHeader('content-type', 'application/json; charset=utf-8');
 

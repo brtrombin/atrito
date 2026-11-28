@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
+import { offlineLibrary } from './lib/offline';
 import { ArrowUpRight, BookOpen, CalendarDays, KeyRound, LoaderCircle, MapPin, RotateCw, Star } from 'lucide-react';
 
 type Story = {
@@ -12,8 +13,10 @@ type Story = {
   source_name: string;
   section: 'news' | 'essay';
   summary: string;
+  reading_summary?: string | null;
   reading_minutes?: number | null;
   rating?: number | null;
+  saved?: boolean;
   editorial_body?: string | null;
   image_url?: string | null;
   image_alt?: string | null;
@@ -83,9 +86,11 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [ratings, setRatings] = useState<Record<string, number | null>>({});
   const [ratingSaving, setRatingSaving] = useState<string | null>(null);
-  const [savedStories, setSavedStories] = useState<Record<string, boolean>>(() => {
-    try { return JSON.parse(localStorage.getItem('atrito:saved-stories') ?? '{}') as Record<string, boolean>; } catch { return {}; }
-  });
+  const [savedStories, setSavedStories] = useState<Record<string, boolean>>({});
+  const [savedArticles, setSavedArticles] = useState<Story[]>([]);
+  const [activeShelf, setActiveShelf] = useState<'edition' | 'saved'>('edition');
+  const [openSummaryId, setOpenSummaryId] = useState<string | null>(null);
+  const [openFullTextId, setOpenFullTextId] = useState<string | null>(null);
   const [speakingStory, setSpeakingStory] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [sending, setSending] = useState(false);
@@ -113,22 +118,40 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!session?.access_token) return;
     let active = true;
+    void offlineLibrary.getMetrics<DashboardMetrics>().then(value => { if (active && value) setMetrics(value); });
+    if (!session?.access_token) return () => { active = false; };
     fetch('/api/v1/dashboard/metrics', {
       headers: { Authorization: 'Bearer ' + session.access_token },
       cache: 'no-store',
     }).then(async response => {
       if (!response.ok) throw new Error('metrics');
       return response.json() as Promise<DashboardMetrics>;
-    }).then(data => { if (active) setMetrics(data); })
-      .catch(() => { if (active) setMetrics(null); });
+    }).then(data => { if (active) { setMetrics(data); void offlineLibrary.saveMetrics(data); } })
+      .catch(() => { /* Keep the last downloaded dashboard for offline reading. */ });
     return () => { active = false; };
   }, [session?.access_token]);
 
   useEffect(() => {
-    if (!session?.access_token) return;
     let active = true;
+    void offlineLibrary.getSaved<Story>().then(articles => {
+      if (!active) return;
+      setSavedArticles(articles);
+      setSavedStories(Object.fromEntries(articles.map(story => [story.id, true])));
+      setRatings(previous => ({ ...previous, ...Object.fromEntries(articles.map(story => [story.id, story.rating ?? null])) }));
+    });
+    return () => { active = false; };
+  }, [session?.access_token]);
+
+  useEffect(() => {
+    let active = true;
+    void offlineLibrary.getEdition<Edition>().then(value => {
+      if (active && value) {
+        setEdition(value);
+        setRatings(Object.fromEntries((value.articles ?? []).map(story => [story.id, story.rating ?? null])));
+      }
+    });
+    if (!session?.access_token) return () => { active = false; };
     fetch('/api/v1/edition/latest', {
       headers: { Authorization: 'Bearer ' + session.access_token },
       cache: 'no-store',
@@ -137,13 +160,18 @@ export default function App() {
       return response.json() as Promise<{ edition: Edition | null; workflow?: WorkflowRunInfo | null }>;
     }).then(payload => {
       if (active) {
-        setEdition(payload.edition);
-        setRatings(Object.fromEntries((payload.edition?.articles ?? []).map(story => [story.id, story.rating ?? null])));
+        if (payload.edition) {
+          setEdition(payload.edition);
+          setRatings(Object.fromEntries(payload.edition.articles.map(story => [story.id, story.rating ?? null])));
+          void offlineLibrary.saveEdition(payload.edition);
+        }
         if (payload.workflow?.status === 'running') setNotice('A nova edição está em apuração; a anterior continua aberta para leitura.');
         else if (!payload.edition) setNotice('A edição de hoje ainda não foi publicada. Use Atualizar para iniciar a apuração.');
       }
     }).catch(() => {
-      if (active) setNotice('Não consegui carregar a edição. Tente atualizar em instantes.');
+      if (active) setNotice(navigator.onLine
+        ? 'Não consegui carregar a edição. Tente atualizar em instantes.'
+        : 'Sem conexão. Mostrando a edição salva neste aparelho.');
     });
     return () => { active = false; };
   }, [session?.access_token]);
@@ -234,6 +262,7 @@ export default function App() {
         if (payload.edition?.issue_date === today && isReady && runFinished && isFresh) {
           setEdition(payload.edition);
           setRatings(Object.fromEntries(payload.edition.articles.map(story => [story.id, story.rating ?? null])));
+          void offlineLibrary.saveEdition(payload.edition);
           setNotice('Nova edição apurada e publicada.');
           return;
         }
@@ -246,11 +275,19 @@ export default function App() {
     }
   }
 
-  function toggleSaved(story: Story) {
-    const next = { ...savedStories, [story.id]: !savedStories[story.id] };
-    setSavedStories(next);
-    localStorage.setItem('atrito:saved-stories', JSON.stringify(next));
-    setNotice(next[story.id] ? 'Matéria guardada neste aparelho.' : 'Matéria removida dos guardados.');
+  async function toggleSaved(story: Story) {
+    const saved = !savedStories[story.id];
+    try {
+      if (saved) await offlineLibrary.saveArticle(story);
+      else await offlineLibrary.removeArticle(story.id);
+      setSavedStories(previous => ({ ...previous, [story.id]: saved }));
+      setSavedArticles(previous => saved
+        ? [story, ...previous.filter(item => item.id !== story.id)]
+        : previous.filter(item => item.id !== story.id));
+      setNotice(saved ? 'Matéria baixada para este aparelho.' : 'Matéria removida dos guardados.');
+    } catch {
+      setNotice('Não consegui guardar esta matéria no aparelho.');
+    }
   }
 
   function toggleSpeech(story: Story) {
@@ -277,13 +314,14 @@ export default function App() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
   const culture = (edition?.events ?? []).filter(item => item.starts_on >= today);
   const personal = edition?.personal_events ?? [];
+  const visibleStories = activeShelf === 'saved' ? savedArticles : edition?.articles ?? [];
 
   return (
     <main className="shell">
       <header className="masthead">
         <a className="wordmark" href="/" aria-label="Atrito, início">ATRITO<span>•</span></a>
         <span className="edition-mark">JORNAL DE LEITURA · PORTO ALEGRE</span>
-        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <button className="refresh-button" type="button" onClick={refreshEdition} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'APURANDO' : 'ATUALIZAR'}</button>}
+        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <div className="masthead-actions"><button className="shelf-toggle" type="button" aria-pressed={activeShelf === 'edition'} onClick={() => setActiveShelf('edition')}>EDIÇÃO</button><button className="shelf-toggle" type="button" aria-pressed={activeShelf === 'saved'} onClick={() => setActiveShelf('saved')}>GUARDADOS {savedArticles.length > 0 && <span>{savedArticles.length}</span>}</button><button className="refresh-button" type="button" onClick={refreshEdition} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'APURANDO' : 'ATUALIZAR'}</button></div>}
       </header>
 
       <section className="opening">
@@ -362,9 +400,10 @@ export default function App() {
         </div>
       </section>}
 
-      {edition && <section className="articles" aria-label="Artigos da edição">
-        <div className="section-heading"><BookOpen size={18} /><h2>Leitura de hoje</h2><span>{edition.articles.length} TEXTOS</span></div>
-        {edition.articles.map((story, index) => <article className="story" key={story.id}>
+      {session && <section className="articles" aria-label={activeShelf === 'saved' ? 'Artigos guardados' : 'Artigos da edição'}>
+        <div className="section-heading"><BookOpen size={18} /><h2>{activeShelf === 'saved' ? 'Sua biblioteca' : 'Leitura de hoje'}</h2><span>{visibleStories.length} TEXTOS</span></div>
+        {activeShelf === 'saved' && visibleStories.length === 0 && <p className="agenda-empty">As matérias que você guardar aparecem aqui para voltar a elas depois.</p>}
+        {visibleStories.map((story, index) => <article className="story" key={story.id}>
           <div className="story-index">{String(index + 1).padStart(2, '0')}</div>
           <div className="story-content">
             <p className="story-meta">{story.section === 'essay' ? 'ENSAIO' : 'NOTÍCIA'} · {story.source_name}{story.reading_minutes ? ' · ' + story.reading_minutes + ' MIN' : ''}</p>
@@ -372,12 +411,20 @@ export default function App() {
             {story.original_title && <p className="original-title">{story.original_title}</p>}
             <p className="story-summary">{story.summary}</p>
             {story.image_url && <figure className="story-image"><img src={story.image_url} alt={story.image_alt || story.title} loading="lazy" /><figcaption>{story.image_alt || story.source_name}</figcaption></figure>}
-            {story.editorial_body && <div className="story-body">{story.editorial_body.split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>}
             <div className="story-actions">
-              <button type="button" onClick={() => toggleSaved(story)} aria-pressed={Boolean(savedStories[story.id])}>{savedStories[story.id] ? 'GUARDADA' : 'GUARDAR'}</button>
-              <button type="button" onClick={() => toggleSpeech(story)} aria-pressed={speakingStory === story.id}>{speakingStory === story.id ? 'PARAR ÁUDIO' : 'OUVIR TEXTO'}</button>
-              <a href={story.canonical_url} target="_blank" rel="noreferrer">ORIGINAL <ArrowUpRight size={13} /></a>
+              <a href={story.canonical_url} target="_blank" rel="noreferrer">ABRIR ORIGINAL <ArrowUpRight size={13} /></a>
+              <button type="button" aria-expanded={openSummaryId === story.id} onClick={() => setOpenSummaryId(openSummaryId === story.id ? null : story.id)}>{openSummaryId === story.id ? 'FECHAR RESUMO' : 'LER RESUMO · ATÉ 3 MIN'}</button>
             </div>
+            {openSummaryId === story.id && <div className="reading-panel">
+              <p className="story-meta">RESUMO · {Math.min(3, Math.max(1, Math.ceil((story.reading_summary || story.summary).trim().split(/\s+/).filter(Boolean).length / 220)))} MIN DE LEITURA</p>
+              <div className="story-body">{(story.reading_summary || story.summary).split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>
+              {story.editorial_body && <button className="full-text-toggle" type="button" aria-expanded={openFullTextId === story.id} onClick={() => setOpenFullTextId(openFullTextId === story.id ? null : story.id)}>{openFullTextId === story.id ? 'FECHAR MATÉRIA COMPLETA' : 'LER MATÉRIA COMPLETA'}</button>}
+              {openFullTextId === story.id && story.editorial_body && <div className="story-body full-story-body">{story.editorial_body.split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>}
+              <div className="story-actions detail-actions">
+                <button type="button" onClick={() => void toggleSaved(story)} aria-pressed={Boolean(savedStories[story.id])}>{savedStories[story.id] ? 'GUARDADA' : 'GUARDAR'}</button>
+                <button type="button" onClick={() => toggleSpeech(story)} aria-pressed={speakingStory === story.id}>{speakingStory === story.id ? 'PARAR ÁUDIO' : 'OUVIR MATÉRIA COMPLETA'}</button>
+              </div>
+            </div>}
             <div className="story-rating" role="group" aria-label={'Avaliar ' + story.title}>
               <span>SUA NOTA</span>
               <button type="button" className={ratings[story.id] === 0 ? 'selected' : ''} onClick={() => rateStory(story, 0)} aria-pressed={ratings[story.id] === 0} disabled={ratingSaving !== null}>0</button>
