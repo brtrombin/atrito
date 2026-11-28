@@ -38,8 +38,15 @@ export default defineEventHandler(async (event) => {
       .maybeSingle();
     if (currentError) throw currentError;
     const startedAt = current?.started_at ? Date.parse(current.started_at) : 0;
-    const isFreshRun = current?.status === 'running' && Number.isFinite(startedAt) && Date.now() - startedAt < 70 * 60 * 1000;
+    const isFreshRun = current?.status === 'running' && Number.isFinite(startedAt) && Date.now() - startedAt < 15 * 60 * 1000;
     if (isFreshRun) return { started: false, already_running: true, issue_date: date };
+    if (current?.status === 'running') {
+      const { error: expireError } = await db.from('workflow_runs').update({
+        status: 'failed', current_step: 'failed', finished_at: new Date().toISOString(),
+        error_summary: 'Run expired without reporting a final status.',
+      }).eq('user_id', data.user.id).eq('issue_date', date).eq('status', 'running');
+      if (expireError) throw expireError;
+    }
 
     const runToken = `atrito:daily-edition:${data.user.id}:${date}:${Date.now()}:${crypto.randomUUID()}`;
     try {
