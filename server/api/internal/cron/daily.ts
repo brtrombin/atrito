@@ -1,14 +1,11 @@
 import { timingSafeEqual } from 'node:crypto';
-import { createError, defineEventHandler } from 'h3';
+import { createError, defineEventHandler, setResponseHeader, setResponseStatus } from 'nitro/h3';
 import { start } from 'workflow/api';
 import { dailyEditionWorkflow } from '../../../../workflows/daily-edition.js';
-import type { ApiRequest, ApiResponse } from '../../../../server/supabase.js';
 import { adminClient } from '../../../../server/supabase.js';
 
-function validSecret(req: ApiRequest) {
+function validSecret(supplied: string) {
   const expected = process.env.CRON_SECRET;
-  const header = req.headers.authorization ?? '';
-  const supplied = typeof header === 'string' && header.startsWith('Bearer ') ? header.slice(7) : '';
   if (!expected || !supplied) return false;
   const a = Buffer.from(supplied);
   const b = Buffer.from(expected);
@@ -27,22 +24,15 @@ function issueDate() {
 }
 
 export default defineEventHandler(async (event) => {
-  const req = event.node?.req as ApiRequest | undefined;
-  const res = event.node?.res as ApiResponse | undefined;
-  if (!req || !res) throw createError({ statusCode: 500, statusMessage: 'request_unavailable' });
-  res.setHeader('cache-control', 'no-store');
-  res.setHeader('content-type', 'application/json; charset=utf-8');
-
-  if (req.method !== 'GET' && req.method !== 'POST') {
-    res.statusCode = 405;
-    res.setHeader('allow', 'GET, POST');
-    return res.end(JSON.stringify({ error: 'method_not_allowed' }));
+  setResponseHeader(event, 'cache-control', 'no-store');
+  if (!['GET', 'POST'].includes(event.req.method)) {
+    setResponseHeader(event, 'allow', 'GET, POST');
+    throw createError({ statusCode: 405, statusMessage: 'method_not_allowed', data: { error: 'method_not_allowed' } });
   }
-
-  const cronRequest = validSecret(req);
-  if (!cronRequest) {
-    res.statusCode = 401;
-    return res.end(JSON.stringify({ error: 'unauthorized' }));
+  const authorization = event.req.headers.get('authorization') ?? '';
+  const token = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+  if (!validSecret(token)) {
+    throw createError({ statusCode: 401, statusMessage: 'unauthorized', data: { error: 'unauthorized' } });
   }
 
   try {
@@ -59,14 +49,11 @@ export default defineEventHandler(async (event) => {
     }
 
     if (userId) {
-      if (cronRequest) {
-        const { data: edition, error: editionError } = await db.from('editions').select('id,status')
-          .eq('user_id', userId).eq('issue_date', date).maybeSingle();
-        if (editionError) throw editionError;
-        if (edition && ['published', 'partial'].includes(String(edition.status))) {
-          res.statusCode = 200;
-          return res.end(JSON.stringify({ started: false, already_published: true, issue_date: date }));
-        }
+      const { data: edition, error: editionError } = await db.from('editions').select('id,status')
+        .eq('user_id', userId).eq('issue_date', date).maybeSingle();
+      if (editionError) throw editionError;
+      if (edition && ['published', 'partial'].includes(String(edition.status))) {
+        return { started: false, already_published: true, issue_date: date };
       }
       const { data: activeRun, error } = await db.from('workflow_runs').select('status,started_at')
         .eq('user_id', userId).eq('issue_date', date).maybeSingle();
@@ -75,8 +62,8 @@ export default defineEventHandler(async (event) => {
       const stillFresh = activeRun?.status === 'running' && Number.isFinite(startedAt)
         && Date.now() - startedAt < 15 * 60 * 1000;
       if (stillFresh) {
-        res.statusCode = cronRequest ? 202 : 409;
-        return res.end(JSON.stringify({ started: false, in_progress: true, issue_date: date }));
+        setResponseStatus(event, 202);
+        return { started: false, in_progress: true, issue_date: date };
       }
       if (activeRun?.status === 'running') {
         const { error: expireError } = await db.from('workflow_runs').update({
@@ -88,14 +75,13 @@ export default defineEventHandler(async (event) => {
     }
 
     const run = await start(dailyEditionWorkflow, [date]);
-    res.statusCode = 202;
-    return res.end(JSON.stringify({ started: true, issue_date: date, run_id: run.runId }));
+    setResponseStatus(event, 202);
+    return { started: true, issue_date: date, run_id: run.runId };
   } catch (error) {
     console.error('atrito.cron.start_failed', {
       name: error instanceof Error ? error.name : 'UnknownError',
       message: error instanceof Error ? error.message : 'Unknown error',
     });
-    res.statusCode = 503;
-    return res.end(JSON.stringify({ error: 'edition_generation_unavailable' }));
+    throw createError({ statusCode: 503, statusMessage: 'edition_generation_unavailable', data: { error: 'edition_generation_unavailable' } });
   }
 });
