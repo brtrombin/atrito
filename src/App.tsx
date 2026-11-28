@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './lib/supabase';
 import { ArrowUpRight, BookOpen, KeyRound, LoaderCircle, Star } from 'lucide-react';
 
 type Story = {
@@ -22,7 +24,7 @@ type Edition = {
 };
 
 export default function App() {
-  const [authenticated, setAuthenticated] = useState(false);
+  const [session, setSession] = useState<Session | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
   const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
@@ -32,19 +34,34 @@ export default function App() {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
+    if (!supabase) {
+      setNotice('A conexão do Supabase ainda não chegou ao ambiente de desenvolvimento.');
+      setLoading(false);
+      return;
+    }
     let active = true;
-    fetch('/api/v1/auth/session', { cache: 'no-store' })
-      .then(response => response.ok ? response.json() as Promise<{ authenticated: boolean }> : Promise.reject())
-      .then(payload => { if (active) setAuthenticated(payload.authenticated === true); })
-      .catch(() => { if (active) setNotice('Não consegui verificar seu acesso. Tente recarregar a página.'); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      setLoading(false);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession);
+      setEdition(null);
+    });
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
-    if (!authenticated) return;
+    if (!session?.access_token) return;
     let active = true;
-    fetch('/api/v1/edition/latest', { cache: 'no-store' }).then(async response => {
+    fetch('/api/v1/edition/latest', {
+      headers: { Authorization: 'Bearer ' + session.access_token },
+      cache: 'no-store',
+    }).then(async response => {
       if (!response.ok) throw new Error('edition');
       return response.json() as Promise<{ edition: Edition | null }>;
     }).then(payload => {
@@ -56,7 +73,7 @@ export default function App() {
       if (active) setNotice('A edição ainda não foi importada para o novo banco.');
     });
     return () => { active = false; };
-  }, [authenticated]);
+  }, [session?.access_token]);
 
   async function signInWithSharedPassword(event: FormEvent) {
     event.preventDefault();
@@ -77,7 +94,9 @@ export default function App() {
             : 'O acesso ainda não foi configurado. Tente novamente mais tarde.');
         return;
       }
-      setAuthenticated(true);
+      const payload = await response.json() as { access_token: string; refresh_token: string };
+      const result = await supabase?.auth.setSession(payload);
+      if (result?.error) throw result.error;
       setPassword('');
     } catch {
       setNotice('Não consegui validar a senha agora. Tente novamente em instantes.');
@@ -87,12 +106,12 @@ export default function App() {
   }
 
   async function rateStory(story: Story, rating: number) {
-    if (!authenticated || ratingSaving) return;
+    if (!session?.access_token || ratingSaving) return;
     setRatingSaving(story.id);
     try {
       const response = await fetch('/api/v1/articles/feedback', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + session.access_token },
         body: JSON.stringify({ url: story.canonical_url, rating }),
       });
       if (!response.ok) throw new Error('rating');
@@ -129,7 +148,7 @@ export default function App() {
           <>
             <h1>Uma leitura<br /><em>com atrito.</em></h1>
             <p className="intro">Notícias, cultura e ensaios reunidos numa edição para ler sem pressa.</p>
-            {!authenticated && <form className="signin" onSubmit={signInWithSharedPassword}>
+            {!session && <form className="signin" onSubmit={signInWithSharedPassword}>
               <label htmlFor="password">Senha de acesso</label>
               <div className="signin-row"><KeyRound size={17} /><input id="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Digite a senha compartilhada" required /><button type="submit" disabled={sending}>{sending ? 'Verificando…' : 'Entrar'}</button></div>
             </form>}
