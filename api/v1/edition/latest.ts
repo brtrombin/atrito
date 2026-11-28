@@ -16,7 +16,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .from('editions')
       .select('id, issue_date, status, intro, edition_articles(section,position,summary,translated_title,original_title,reading_minutes,articles(id,canonical_url,title,source_name,published_at,kind,metadata)),edition_events(position,editorial_note,cultural_events(id,title,starts_on,ends_on,starts_at,venue,address,category,price_text,description,url,source_name,confidence,status)),edition_personal_events(position,personal_events(id,title,starts_at,ends_at,event_date,location,notes))')
       .eq('user_id', user.id)
-      .eq('status', 'published')
+      .in('status', ['published', 'partial'])
       .order('issue_date', { ascending: false })
       .limit(1)
       .maybeSingle();
