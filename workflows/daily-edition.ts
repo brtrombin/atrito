@@ -192,7 +192,7 @@ function canonicalUrl(value: string) {
 }
 
 function normalizeDate(value: unknown): string | null {
-  const match = String(value ?? '').match(/\\b(\\d{4}-\\d{2}-\\d{2})\\b/);
+  const match = String(value ?? '').match(/\b(\d{4}-\d{2}-\d{2})\b/);
   if (!match) return null;
   const date = new Date(`${match[1]}T12:00:00Z`);
   return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== match[1] ? null : match[1];
@@ -201,12 +201,12 @@ function normalizeDate(value: unknown): string | null {
 function normalizeTimestamp(value: unknown, dateFallback: string): string | null {
   const raw = String(value ?? '').trim();
   if (!raw) return null;
-  const timeOnly = raw.match(/\\b(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\b/);
+  const timeOnly = raw.match(/\b(\d{1,2}):(\d{2})(?::(\d{2}))?\b/);
   let candidate: string;
-  if (/^\\d{1,2}:\\d{2}(?::\\d{2})?$/.test(raw) && timeOnly) {
+  if (/^\d{1,2}:\d{2}(?::\d{2})?$/.test(raw) && timeOnly) {
     candidate = `${dateFallback}T${String(timeOnly[1]).padStart(2, '0')}:${timeOnly[2]}:${timeOnly[3] ?? '00'}-03:00`;
   } else {
-    const match = raw.match(/(\\d{4}-\\d{2}-\\d{2})(?:[T ](\\d{2}:\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?\\s*(Z|[+-]\\d{2}:\\d{2})?)?/);
+    const match = raw.match(/(\d{4}-\d{2}-\d{2})(?:[T ](\d{2}:\d{2})(?::(\d{2}))?(?:\.\d+)?\s*(Z|[+-]\d{2}:\d{2})?)?/);
     if (!match) return null;
     candidate = match[2]
       ? `${match[1]}T${match[2]}:${match[3] ?? '00'}${match[4] ?? '-03:00'}`
