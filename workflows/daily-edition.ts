@@ -202,7 +202,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
     if (!url || (item.editorial_body?.length ?? 0) < 500 || context.excludedUrls.has(url)) continue;
     if (!uniqueArticles.has(url)) uniqueArticles.set(url, item);
   }
-  const unseen = [...uniqueArticles.values();
+  const unseen = [...uniqueArticles.values()];
   const selected = [
     ...unseen.filter(item => item.section === 'news' && item.region === 'rs').slice(0,2),
     ...unseen.filter(item => item.section === 'news' && item.region === 'brazil').slice(0,2),
