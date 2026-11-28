@@ -1,6 +1,6 @@
 import type { ApiRequest, ApiResponse } from '../server/supabase';
 import { adminClient } from '../server/supabase';
-import { buildRssFeed } from '../server/feed';
+import { buildRssFeed, type FeedEdition } from '../server/feed';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
   if (req.method !== 'GET') {
@@ -27,11 +27,11 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       return;
     }
 
-    const host = _req.headers.host;
-    const forwardedProto = _req.headers['x-forwarded-proto'];
+    const host = req.headers.host;
+    const forwardedProto = req.headers['x-forwarded-proto'];
     const protocol = typeof forwardedProto === 'string' ? forwardedProto.split(',')[0].trim() : 'https';
     const origin = host ? protocol + '://' + host : '';
-    const xml = buildRssFeed(data, origin);
+    const xml = buildRssFeed(data as unknown as FeedEdition, origin);
     res.statusCode = 200;
     res.setHeader('content-type', 'application/rss+xml; charset=utf-8');
     res.setHeader('cache-control', 'public, max-age=300, stale-while-revalidate=600');
