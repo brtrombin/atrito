@@ -321,8 +321,6 @@ async function researchEditionFromFeeds(context: Context): Promise<{ output: { c
     ...candidates.filter(item => item.section === 'news' && item.region === 'world').slice(0, 4),
     ...candidates.filter(item => item.section === 'essay').slice(0, 7),
   ];
-  if (selections.length < 5) throw new Error('Poucos feeds públicos responderam; edição preservada sem substituir o conteúdo atual.');
-
   // Only public feed text and URLs leave the app. The private profile and ratings rank items locally.
   const inputs = selections.map((item, index) => ({ id: `s${index + 1}`, title: item.title, url: item.url,
     source: item.source_name, published_at: item.published_at, region: item.region, section: item.section, public_excerpt: item.summary }));
