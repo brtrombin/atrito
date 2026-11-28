@@ -196,7 +196,13 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   const research = result.output?.content;
   if (!research || !Array.isArray(research.articles)) throw new FatalError('Research output did not match the required edition format.');
   const db = adminClient();
-  const unseen = research.articles.filter(item => canonicalUrl(item.url) && item.editorial_body?.length >= 500 && !context.excludedUrls.has(canonicalUrl(item.url)!));
+  const uniqueArticles = new Map<string, Item>();
+  for (const item of research.articles) {
+    const url = canonicalUrl(item.url);
+    if (!url || (item.editorial_body?.length ?? 0) < 500 || context.excludedUrls.has(url)) continue;
+    if (!uniqueArticles.has(url)) uniqueArticles.set(url, item);
+  }
+  const unseen = [...uniqueArticles.values();
   const selected = [
     ...unseen.filter(item => item.section === 'news' && item.region === 'rs').slice(0,2),
     ...unseen.filter(item => item.section === 'news' && item.region === 'brazil').slice(0,2),
@@ -215,12 +221,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   const { data: existing, error: findError } = await db.from('editions').select('id').eq('user_id', context.userId).eq('issue_date', context.issueDate).maybeSingle();
   if (findError) throw findError;
   let editionId = existing?.id as string | undefined;
-  if (editionId) {
-    for (const table of ['edition_articles','edition_events','edition_personal_events']) {
-      const { error } = await db.from(table).delete().eq('edition_id', editionId);
-      if (error) throw error;
-    }
-  } else {
+  if (!editionId) {
     const { data, error } = await db.from('editions').insert({ user_id: context.userId, issue_date: context.issueDate, status: 'draft', intro: '', region_intros: {} }).select('id').single();
     if (error) throw error;
     editionId = data.id;
@@ -244,7 +245,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
     articleRows.push({ edition_id: editionId, article_id: data.id, section: item.section, position: index + 1, summary: item.summary, translated_title: item.translated_title || item.title, original_title: item.original_title || '', reading_minutes: item.reading_minutes || 5 });
   }
   if (articleRows.length) {
-    const { error } = await db.from('edition_articles').insert(articleRows);
+    const { error } = await db.from('edition_articles').upsert(articleRows, { onConflict: 'edition_id,article_id' });
     if (error) throw error;
   }
 
@@ -265,7 +266,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
       if (error) throw error;
       eventId = data.id;
     }
-    const { error } = await db.from('edition_events').insert({ edition_id: editionId, event_id: eventId, position: ++eventPosition });
+    const { error } = await db.from('edition_events').upsert({ edition_id: editionId, event_id: eventId, position: ++eventPosition }, { onConflict: 'edition_id,event_id' });
     if (error) throw error;
   }
 
@@ -281,7 +282,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
       if (error) throw error;
       eventId = data.id;
     }
-    const { error } = await db.from('edition_personal_events').insert({ edition_id: editionId, personal_event_id: eventId, position: ++personalPosition });
+    const { error } = await db.from('edition_personal_events').upsert({ edition_id: editionId, personal_event_id: eventId, position: ++personalPosition }, { onConflict: 'edition_id,personal_event_id' });
     if (error) throw error;
   }
 
