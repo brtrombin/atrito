@@ -63,10 +63,17 @@ export default defineEventHandler(async (event) => {
       if (error) throw error;
       const startedAt = activeRun?.started_at ? new Date(activeRun.started_at).getTime() : 0;
       const stillFresh = activeRun?.status === 'running' && Number.isFinite(startedAt)
-        && Date.now() - startedAt < 60 * 60 * 1000;
+        && Date.now() - startedAt < 15 * 60 * 1000;
       if (stillFresh) {
         res.statusCode = cronRequest ? 202 : 409;
         return res.end(JSON.stringify({ started: false, in_progress: true, issue_date: date }));
+      }
+      if (activeRun?.status === 'running') {
+        const { error: expireError } = await db.from('workflow_runs').update({
+          status: 'failed', current_step: 'failed', finished_at: new Date().toISOString(),
+          error_summary: 'Run expired without reporting a final status.',
+        }).eq('user_id', userId).eq('issue_date', date).eq('status', 'running');
+        if (expireError) throw expireError;
       }
     }
 
