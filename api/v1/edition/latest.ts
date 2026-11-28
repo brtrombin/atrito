@@ -1,15 +1,52 @@
 import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
+import { start } from 'workflow/api';
+import { dailyEditionWorkflow } from '../../../workflows/daily-edition.js';
 import { authenticatedUser } from '../../../server/auth.js';
 import { adminClient } from '../../../server/supabase.js';
 
 export default async function handler(req: ApiRequest, res: ApiResponse) {
-  if (req.method !== 'GET') {
+  res.setHeader('cache-control', 'private, no-store');
+  if (req.method !== 'GET' && req.method !== 'POST') {
     res.statusCode = 405;
-    res.setHeader('allow', 'GET');
-    return res.end();
+    res.setHeader('allow', 'GET, POST');
+    return res.end(JSON.stringify({ error: 'method_not_allowed' }));
   }
   const user = await authenticatedUser(req, res);
   if (!user) return;
+
+  if (req.method === 'POST') {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit',
+    }).formatToParts(new Date());
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    const issueDate = `${values.year}-${values.month}-${values.day}`;
+    try {
+      const { data: activeRun, error: runError } = await adminClient().from('workflow_runs')
+        .select('status,started_at')
+        .eq('user_id', user.id)
+        .eq('issue_date', issueDate)
+        .maybeSingle();
+      if (runError) throw runError;
+      const startedAt = activeRun?.started_at ? new Date(activeRun.started_at).getTime() : 0;
+      const stillFresh = activeRun?.status === 'running' && Number.isFinite(startedAt)
+        && Date.now() - startedAt < 60 * 60 * 1000;
+      if (stillFresh) {
+        res.statusCode = 409;
+        res.setHeader('content-type', 'application/json; charset=utf-8');
+        return res.end(JSON.stringify({ error: 'edition_refresh_in_progress', issue_date: issueDate }));
+      }
+      const run = await start(dailyEditionWorkflow, [issueDate]);
+      res.statusCode = 202;
+      res.setHeader('content-type', 'application/json; charset=utf-8');
+      return res.end(JSON.stringify({ started: true, issue_date: issueDate, run_id: run.runId }));
+    } catch (error) {
+      console.error('atrito.edition.refresh_failed', { name: error instanceof Error ? error.name : 'UnknownError' });
+      res.statusCode = 503;
+      res.setHeader('content-type', 'application/json; charset=utf-8');
+      return res.end(JSON.stringify({ error: 'edition_generation_unavailable' }));
+    }
+  }
+
   try {
     const db = adminClient();
     const { data, error } = await db
