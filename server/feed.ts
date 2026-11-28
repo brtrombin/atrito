@@ -1,3 +1,11 @@
+export type FeedArticle = {
+  canonical_url?: string | null;
+  title?: string | null;
+  source_name?: string | null;
+  published_at?: string | null;
+  kind?: string | null;
+};
+
 export type FeedEdition = {
   issue_date: string;
   intro: string;
@@ -5,13 +13,7 @@ export type FeedEdition = {
     summary?: string | null;
     translated_title?: string | null;
     original_title?: string | null;
-    articles?: {
-      canonical_url?: string | null;
-      title?: string | null;
-      source_name?: string | null;
-      published_at?: string | null;
-      kind?: string | null;
-    } | null;
+    articles?: FeedArticle | FeedArticle[] | null;
   }> | null;
 };
 
@@ -34,40 +36,43 @@ function safeHttpUrl(value: unknown): string | null {
   }
 }
 
+function articleRecord(value: FeedArticle | FeedArticle[] | null | undefined): FeedArticle | null {
+  return Array.isArray(value) ? value[0] ?? null : value ?? null;
+}
+
 export function buildRssFeed(edition: FeedEdition, origin: string): string {
   const base = safeHttpUrl(origin);
   if (!base) throw new Error('A valid public feed origin is required.');
 
   const items = (edition.edition_articles ?? [])
-    .map(row => ({ row, url: safeHttpUrl(row.articles?.canonical_url) }))
-    .filter((entry): entry is { row: NonNullable<FeedEdition['edition_articles']>[number]; url: string } => Boolean(entry.url))
-    .map(({ row, url }) => {
-      const article = row.articles;
+    .map(row => {
+      const article = articleRecord(row.articles);
+      return { row, article, url: safeHttpUrl(article?.canonical_url) };
+    })
+    .flatMap(({ row, article, url }) => {
+      if (!url) return [];
       const title = row.translated_title || article?.title || 'Leitura da edição';
       const description = [row.summary, article?.source_name].filter(Boolean).join(' · ');
-      const rawDate = article?.published_at || edition.issue_date;
-      const date = new Date(rawDate);
+      const date = new Date(article?.published_at || edition.issue_date);
       const pubDate = Number.isNaN(date.getTime()) ? '' : '<pubDate>' + date.toUTCString() + '</pubDate>';
-      const guid = xmlText(url);
-      return [
+      return [[
         '<item>',
         '<title>' + xmlText(title) + '</title>',
         '<link>' + xmlText(url) + '</link>',
-        '<guid isPermaLink="true">' + guid + '</guid>',
+        '<guid isPermaLink="true">' + xmlText(url) + '</guid>',
         '<description>' + xmlText(description) + '</description>',
         pubDate,
         '</item>',
-      ].join('');
+      ].join('')];
     })
     .join('');
 
   const channelUrl = new URL('/feed.xml', base).toString();
-  const title = 'Atrito — revista matinal';
   const description = edition.intro || 'Edição matinal de notícias, cultura e ensaios.';
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0"><channel>',
-    '<title>' + xmlText(title) + '</title>',
+    '<title>Atrito — revista matinal</title>',
     '<link>' + xmlText(channelUrl) + '</link>',
     '<description>' + xmlText(description) + '</description>',
     '<language>pt-BR</language>',
