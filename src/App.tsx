@@ -53,6 +53,8 @@ type DashboardMetrics = {
   ibovespa: { points: number; change: number; updated_at: string } | null;
 };
 
+type WorkflowRunInfo = { status: string; started_at?: string | null; finished_at?: string | null };
+
 type Edition = {
   issue_date: string;
   published_at?: string | null;
@@ -132,12 +134,13 @@ export default function App() {
       cache: 'no-store',
     }).then(async response => {
       if (!response.ok) throw new Error('edition');
-      return response.json() as Promise<{ edition: Edition | null }>;
+      return response.json() as Promise<{ edition: Edition | null; workflow?: WorkflowRunInfo | null }>;
     }).then(payload => {
       if (active) {
         setEdition(payload.edition);
         setRatings(Object.fromEntries((payload.edition?.articles ?? []).map(story => [story.id, story.rating ?? null])));
-        if (!payload.edition) setNotice('A edição de hoje ainda não foi publicada. Use Atualizar para iniciar a apuração.');
+        if (payload.workflow?.status === 'running') setNotice('A nova edição está em apuração; a anterior continua aberta para leitura.');
+        else if (!payload.edition) setNotice('A edição de hoje ainda não foi publicada. Use Atualizar para iniciar a apuração.');
       }
     }).catch(() => {
       if (active) setNotice('Não consegui carregar a edição. Tente atualizar em instantes.');
@@ -219,11 +222,16 @@ export default function App() {
           cache: 'no-store',
         });
         if (!latest.ok) continue;
-        const payload = await latest.json() as { edition: Edition | null };
+        const payload = await latest.json() as { edition: Edition | null; workflow?: WorkflowRunInfo | null };
         const publishedAt = payload.edition?.published_at ? Date.parse(payload.edition.published_at) : 0;
         const isFresh = previousTimestamp === 0 ? publishedAt > 0 : publishedAt > previousTimestamp;
-        const isReady = payload.edition?.status === 'published' || payload.edition?.status === 'partial';
-        if (payload.edition?.issue_date === today && isReady && isFresh) {
+        const isReady = payload.edition && ['published', 'partial'].includes(payload.edition.status);
+        const runFinished = ['succeeded', 'partial'].includes(payload.workflow?.status ?? '');
+        if (payload.workflow?.status === 'failed') {
+          setNotice('A nova apuração falhou. A edição anterior continua disponível; tente atualizar mais tarde.');
+          return;
+        }
+        if (payload.edition?.issue_date === today && isReady && runFinished && isFresh) {
           setEdition(payload.edition);
           setRatings(Object.fromEntries(payload.edition.articles.map(story => [story.id, story.rating ?? null])));
           setNotice('Nova edição apurada e publicada.');
@@ -275,7 +283,7 @@ export default function App() {
       <header className="masthead">
         <a className="wordmark" href="/" aria-label="Atrito, início">ATRITO<span>•</span></a>
         <span className="edition-mark">JORNAL DE LEITURA · PORTO ALEGRE</span>
-        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <button className="refresh-button" type="button" onClick={refreshEdition} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'INICIANDO' : 'ATUALIZAR'}</button>}
+        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <button className="refresh-button" type="button" onClick={refreshEdition} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'APURANDO' : 'ATUALIZAR'}</button>}
       </header>
 
       <section className="opening">
