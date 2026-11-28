@@ -14,7 +14,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const db = adminClient();
     const { data, error } = await db
       .from('editions')
-      .select('id, issue_date, status, intro, edition_articles(section,position,summary,translated_title,original_title,reading_minutes,articles(id,canonical_url,title,source_name,published_at,kind)),edition_events(position,editorial_note,cultural_events(id,title,starts_on,ends_on,starts_at,venue,address,category,price_text,description,url,source_name,confidence,status)),edition_personal_events(position,personal_events(id,title,starts_at,ends_at,event_date,location,notes))')
+      .select('id, issue_date, status, intro, edition_articles(section,position,summary,translated_title,original_title,reading_minutes,articles(id,canonical_url,title,source_name,published_at,kind,metadata)),edition_events(position,editorial_note,cultural_events(id,title,starts_on,ends_on,starts_at,venue,address,category,price_text,description,url,source_name,confidence,status)),edition_personal_events(position,personal_events(id,title,starts_at,ends_at,event_date,location,notes))')
       .eq('user_id', user.id)
       .eq('status', 'published')
       .order('issue_date', { ascending: false })
@@ -50,12 +50,17 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .sort((a, b) => Number(a.position) - Number(b.position))
       .map(row => {
         const article = row.articles as Record<string, unknown> | null;
+        const metadata = article?.metadata as Record<string, unknown> | null;
         return {
           id: article?.id,
           rating: typeof article?.id === 'string' ? ratings.get(article.id) ?? null : null,
           canonical_url: article?.canonical_url,
           title: row.translated_title || article?.title,
           original_title: row.original_title || null,
+          original_language: metadata?.original_language || null,
+          image_url: metadata?.hero_image_url || null,
+          image_alt: metadata?.image_alt || '',
+          editorial_body: metadata?.editorial_body || null,
           source_name: article?.source_name,
           section: row.section,
           summary: row.summary,
