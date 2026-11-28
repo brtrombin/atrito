@@ -102,3 +102,28 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
   .agenda-column { padding: 21px 18px 24px; }
   .agenda-title h2 { font-size: 22px; }
 }
+
+.dashboard { margin: -28px 0 72px; }
+.dashboard-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+.metric-card { min-height: 166px; padding: 19px 20px 21px; color: var(--ink); }
+.weather-card { background: var(--paper); }
+.uv-card { background: var(--acid); }
+.dollar-card { background: #ff714f; }
+.ibov-card { background: #78b9ff; }
+.metric-label { margin: 0 0 20px; font: 10px 'DM Mono',monospace; letter-spacing: .12em; }
+.metric-main { display: block; font: 700 clamp(28px,4vw,42px)/1 'DM Sans',sans-serif; letter-spacing: -.055em; }
+.metric-detail { margin: 12px 0 0; font: 10px 'DM Mono',monospace; letter-spacing: .04em; }
+.metric-detail span { padding: 0 5px; }
+.metric-unavailable { margin: 20px 0 0; font-size: 13px; }
+.weather-alert { margin-bottom: 10px; padding: 13px 17px; background: var(--red); color: var(--ink); font: 700 11px 'DM Mono',monospace; letter-spacing: .08em; }
+.weather-alert span { padding: 0 8px; }
+@media (max-width: 760px) {
+  .dashboard-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .metric-card { min-height: 138px; padding: 16px; }
+  .metric-label { font-size: 9px; }
+}
+@media (max-width: 380px) {
+  .dashboard-grid { gap: 6px; }
+  .metric-card { min-height: 126px; padding: 12px; }
+  .metric-main { font-size: 28px; }
+}
