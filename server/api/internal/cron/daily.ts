@@ -3,7 +3,6 @@ import { createError, defineEventHandler } from 'h3';
 import { start } from 'workflow/api';
 import { dailyEditionWorkflow } from '../../../../workflows/daily-edition.js';
 import type { ApiRequest, ApiResponse } from '../../../../server/supabase.js';
-import { authenticatedUser } from '../../../../server/auth.js';
 import { adminClient } from '../../../../server/supabase.js';
 
 function validSecret(req: ApiRequest) {
@@ -41,13 +40,15 @@ export default defineEventHandler(async (event) => {
   }
 
   const cronRequest = validSecret(req);
-  const user = cronRequest ? null : await authenticatedUser(req, res);
-  if (!cronRequest && !user) return;
+  if (!cronRequest) {
+    res.statusCode = 401;
+    return res.end(JSON.stringify({ error: 'unauthorized' }));
+  }
 
   try {
     const date = issueDate();
     const db = adminClient();
-    let userId = user?.id ?? null;
+    let userId: string | null = null;
     if (!userId) {
       const email = process.env.ATRI_TO_SHARED_LOGIN_EMAIL?.trim().toLowerCase();
       if (email) {
@@ -58,6 +59,15 @@ export default defineEventHandler(async (event) => {
     }
 
     if (userId) {
+      if (cronRequest) {
+        const { data: edition, error: editionError } = await db.from('editions').select('id,status')
+          .eq('user_id', userId).eq('issue_date', date).maybeSingle();
+        if (editionError) throw editionError;
+        if (edition && ['published', 'partial'].includes(String(edition.status))) {
+          res.statusCode = 200;
+          return res.end(JSON.stringify({ started: false, already_published: true, issue_date: date }));
+        }
+      }
       const { data: activeRun, error } = await db.from('workflow_runs').select('status,started_at')
         .eq('user_id', userId).eq('issue_date', date).maybeSingle();
       if (error) throw error;
