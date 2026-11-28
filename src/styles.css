@@ -138,3 +138,9 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
 .story-actions button, .story-actions a { min-height: 38px; display: inline-flex; align-items: center; gap: 7px; padding: 9px 12px; border: 1px solid var(--line); background: transparent; color: var(--paper); text-decoration: none; font: 10px 'DM Mono',monospace; letter-spacing: .08em; cursor: pointer; }
 .story-actions button:hover, .story-actions button[aria-pressed="true"], .story-actions a:hover { border-color: var(--acid); color: var(--acid); }
 @media (max-width: 700px) { .story-body { font-size: 16px; line-height: 1.78; } .story-image { margin-left: -42px; margin-right: -20px; max-width: calc(100% + 62px); } .story-image img { width: 100%; max-height: 390px; } }
+
+
+.refresh-button { display: inline-flex; align-items: center; gap: 7px; padding: 8px 10px; border: 1px solid var(--line); background: transparent; color: var(--paper); font: 10px 'DM Mono',monospace; letter-spacing: .08em; cursor: pointer; }
+.refresh-button:hover, .refresh-button:focus-visible { color: var(--acid); border-color: var(--acid); }
+.refresh-button:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 700px) { .refresh-button { margin-left: auto; font-size: 9px; } }
