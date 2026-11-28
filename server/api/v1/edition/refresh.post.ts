@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { createError, defineEventHandler, setResponseHeader } from 'nitro/h3';
 import { start } from 'workflow/api';
 import { HookConflictError } from 'workflow/errors';
@@ -26,6 +27,19 @@ export default defineEventHandler(async (event) => {
   const { data, error: authError } = await adminClient().auth.getUser(token);
   if (authError || !data.user) {
     throw createError({ statusCode: 401, statusMessage: 'unauthorized', data: { error: 'unauthorized' } });
+  }
+
+  const expectedPassword = process.env.ATRI_TO_SHARED_LOGIN_PASSWORD ?? '';
+  let suppliedPassword = '';
+  try {
+    const body = await event.req.json() as { password?: unknown };
+    if (typeof body.password === 'string') suppliedPassword = body.password;
+  } catch { /* Invalid or empty JSON is handled as an incorrect password. */ }
+  const expected = Buffer.from(expectedPassword);
+  const supplied = Buffer.from(suppliedPassword);
+  const passwordMatches = expected.length > 0 && expected.length === supplied.length && timingSafeEqual(expected, supplied);
+  if (!passwordMatches) {
+    throw createError({ statusCode: 401, statusMessage: 'refresh_password_required', data: { error: 'refresh_password_required' } });
   }
 
   try {
