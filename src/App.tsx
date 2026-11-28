@@ -14,6 +14,10 @@ type Story = {
   summary: string;
   reading_minutes?: number | null;
   rating?: number | null;
+  editorial_body?: string | null;
+  image_url?: string | null;
+  image_alt?: string | null;
+  original_language?: string | null;
 };
 
 type CulturalEvent = {
@@ -76,6 +80,10 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [ratings, setRatings] = useState<Record<string, number | null>>({});
   const [ratingSaving, setRatingSaving] = useState<string | null>(null);
+  const [savedStories, setSavedStories] = useState<Record<string, boolean>>(() => {
+    try { return JSON.parse(localStorage.getItem('atrito:saved-stories') ?? '{}') as Record<string, boolean>; } catch { return {}; }
+  });
+  const [speakingStory, setSpeakingStory] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -183,6 +191,30 @@ export default function App() {
     }
   }
 
+  function toggleSaved(story: Story) {
+    const next = { ...savedStories, [story.id]: !savedStories[story.id] };
+    setSavedStories(next);
+    localStorage.setItem('atrito:saved-stories', JSON.stringify(next));
+    setNotice(next[story.id] ? 'Matéria guardada neste aparelho.' : 'Matéria removida dos guardados.');
+  }
+
+  function toggleSpeech(story: Story) {
+    if (!('speechSynthesis' in window)) { setNotice('A leitura em voz alta não está disponível neste navegador.'); return; }
+    if (speakingStory === story.id) {
+      window.speechSynthesis.cancel();
+      setSpeakingStory(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const text = story.editorial_body || story.summary;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = story.original_language && story.original_language.toLowerCase().startsWith('pt') ? 'pt-BR' : 'pt-BR';
+    utterance.onend = () => setSpeakingStory(null);
+    utterance.onerror = () => setSpeakingStory(null);
+    setSpeakingStory(story.id);
+    window.speechSynthesis.speak(utterance);
+  }
+
   if (loading) {
     return <main className="shell"><div className="masthead"><span>ATRITO</span><span>REVISTA MATINAL</span></div><p className="status"><LoaderCircle size={16} /> Abrindo a edição</p></main>;
   }
@@ -281,9 +313,16 @@ export default function App() {
           <div className="story-index">{String(index + 1).padStart(2, '0')}</div>
           <div className="story-content">
             <p className="story-meta">{story.section === 'essay' ? 'ENSAIO' : 'NOTÍCIA'} · {story.source_name}{story.reading_minutes ? ' · ' + story.reading_minutes + ' MIN' : ''}</p>
-            <h3><a href={story.canonical_url} target="_blank" rel="noreferrer">{story.title}<ArrowUpRight size={16} /></a></h3>
+            <h3>{story.title}</h3>
             {story.original_title && <p className="original-title">{story.original_title}</p>}
             <p className="story-summary">{story.summary}</p>
+            {story.image_url && <figure className="story-image"><img src={story.image_url} alt={story.image_alt || story.title} loading="lazy" /><figcaption>{story.image_alt || story.source_name}</figcaption></figure>}
+            {story.editorial_body && <div className="story-body">{story.editorial_body.split(/\n\s*\n/).map((paragraph, part) => <p key={part}>{paragraph}</p>)}</div>}
+            <div className="story-actions">
+              <button type="button" onClick={() => toggleSaved(story)} aria-pressed={Boolean(savedStories[story.id])}>{savedStories[story.id] ? 'GUARDADA' : 'GUARDAR'}</button>
+              <button type="button" onClick={() => toggleSpeech(story)} aria-pressed={speakingStory === story.id}>{speakingStory === story.id ? 'PARAR ÁUDIO' : 'OUVIR TEXTO'}</button>
+              <a href={story.canonical_url} target="_blank" rel="noreferrer">ORIGINAL <ArrowUpRight size={13} /></a>
+            </div>
             <div className="story-rating" role="group" aria-label={'Avaliar ' + story.title}>
               <span>SUA NOTA</span>
               <button type="button" className={ratings[story.id] === 0 ? 'selected' : ''} onClick={() => rateStory(story, 0)} aria-pressed={ratings[story.id] === 0} disabled={ratingSaving !== null}>0</button>
