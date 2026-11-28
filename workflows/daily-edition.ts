@@ -191,6 +191,31 @@ function canonicalUrl(value: string) {
   } catch { return null; }
 }
 
+function normalizeDate(value: unknown): string | null {
+  const match = String(value ?? '').match(/\\b(\\d{4}-\\d{2}-\\d{2})\\b/);
+  if (!match) return null;
+  const date = new Date(`${match[1]}T12:00:00Z`);
+  return Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== match[1] ? null : match[1];
+}
+
+function normalizeTimestamp(value: unknown, dateFallback: string): string | null {
+  const raw = String(value ?? '').trim();
+  if (!raw) return null;
+  const timeOnly = raw.match(/\\b(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\b/);
+  let candidate: string;
+  if (/^\\d{1,2}:\\d{2}(?::\\d{2})?$/.test(raw) && timeOnly) {
+    candidate = `${dateFallback}T${String(timeOnly[1]).padStart(2, '0')}:${timeOnly[2]}:${timeOnly[3] ?? '00'}-03:00`;
+  } else {
+    const match = raw.match(/(\\d{4}-\\d{2}-\\d{2})(?:[T ](\\d{2}:\\d{2})(?::(\\d{2}))?(?:\\.\\d+)?\\s*(Z|[+-]\\d{2}:\\d{2})?)?/);
+    if (!match) return null;
+    candidate = match[2]
+      ? `${match[1]}T${match[2]}:${match[3] ?? '00'}${match[4] ?? '-03:00'}`
+      : `${match[1]}T12:00:00-03:00`;
+  }
+  const timestamp = new Date(candidate);
+  return Number.isNaN(timestamp.getTime()) ? null : timestamp.toISOString();
+}
+
 async function publishEdition(context: Context, result: { output?: { content?: EditionResearch; basis?: unknown[] } }) {
   'use step';
   const research = result.output?.content;
@@ -232,7 +257,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
     const url = canonicalUrl(item.url)!;
     const { data, error } = await db.from('articles').upsert({
       canonical_url: url, title: item.title || item.translated_title, source_name: item.source_name || new URL(url).hostname,
-      published_at: item.published_at || null, raw_excerpt: item.summary, region: item.region,
+      published_at: normalizeTimestamp(item.published_at, context.issueDate), raw_excerpt: item.summary, region: item.region,
       kind: item.section === 'essay' ? 'essay' : 'news',
       metadata: {
         editorial_body: item.editorial_body, hero_image_url: canonicalUrl(item.image_url) || '',
@@ -251,18 +276,22 @@ async function publishEdition(context: Context, result: { output?: { content?: E
 
   const maximumDate = new Date(new Date(context.issueDate + 'T12:00:00-03:00').getTime() + 7 * 86400000).toISOString().slice(0,10);
   let eventPosition = 0;
-  for (const event of (research.events || []).filter(item => item.starts_on >= context.issueDate && item.starts_on <= maximumDate).slice(0,10)) {
+  for (const event of (research.events || [])) {
+    const startsOn = normalizeDate(event.starts_on);
+    if (!startsOn || startsOn < context.issueDate || startsOn > maximumDate) continue;
+    const startsAt = normalizeTimestamp(event.starts_at, startsOn);
+    const endsOn = normalizeDate(event.ends_on);
     const url = canonicalUrl(event.url);
     if (!url || !event.title || !event.venue) continue;
     let eventId: string;
-    const { data: match, error: lookupError } = await db.from('cultural_events').select('id').eq('url', url).eq('starts_on', event.starts_on).limit(1).maybeSingle();
+    const { data: match, error: lookupError } = await db.from('cultural_events').select('id').eq('url', url).eq('starts_on', startsOn).limit(1).maybeSingle();
     if (lookupError) throw lookupError;
     if (match?.id) {
       eventId = match.id;
-      const { error } = await db.from('cultural_events').update({ ...event, url, verified_at: new Date().toISOString(), status: 'scheduled' }).eq('id', eventId);
+      const { error } = await db.from('cultural_events').update({ ...event, starts_on: startsOn, ends_on: endsOn, starts_at: startsAt, source_name: event.source_name || new URL(url).hostname, url, verified_at: new Date().toISOString(), status: 'scheduled' }).eq('id', eventId);
       if (error) throw error;
     } else {
-      const { data, error } = await db.from('cultural_events').insert({ ...event, url, verified_at: new Date().toISOString(), status: 'scheduled' }).select('id').single();
+      const { data, error } = await db.from('cultural_events').insert({ ...event, starts_on: startsOn, ends_on: endsOn, starts_at: startsAt, source_name: event.source_name || new URL(url).hostname, url, verified_at: new Date().toISOString(), status: 'scheduled' }).select('id').single();
       if (error) throw error;
       eventId = data.id;
     }
