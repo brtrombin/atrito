@@ -35,7 +35,7 @@ const articleSchema = {
     published_at: { type: 'string' }, region: { type: 'string', enum: ['rs','brazil','latin_america','world','essay'] },
     section: { type: 'string', enum: ['news','essay'] }, summary: { type: 'string' },
     editorial_body: { type: 'string', description: '250–350 words in original Portuguese prose, fact-checked and not copied from the source. Explain context, evidence, stakes, and uncertainty. Separate paragraphs with blank lines.' },
-    reading_minutes: { type: 'integer', minimum: 1 }, image_url: { type: 'string' },
+    reading_minutes: { type: 'integer' }, image_url: { type: 'string' },
     image_alt: { type: 'string' }, supporting_urls: { type: 'array', items: { type: 'string' } },
   },
   required: ['title','translated_title','original_title','original_language','url','source_name','published_at','region','section','summary','editorial_body','reading_minutes','image_url','image_alt','supporting_urls'],
@@ -145,7 +145,7 @@ async function createResearchTask(issueDate: string): Promise<string> {
       type: 'object', additionalProperties: false,
       properties: {
         intro: { type: 'string' },
-        articles: { type: 'array', minItems: 11, items: articleSchema },
+        articles: { type: 'array', items: articleSchema },
         events: { type: 'array', items: eventSchema },
       },
       required: ['intro','articles','events'],
