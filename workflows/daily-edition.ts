@@ -246,7 +246,12 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   const { data: existing, error: findError } = await db.from('editions').select('id').eq('user_id', context.userId).eq('issue_date', context.issueDate).maybeSingle();
   if (findError) throw findError;
   let editionId = existing?.id as string | undefined;
-  if (!editionId) {
+  if (editionId) {
+    for (const table of ['edition_articles','edition_events','edition_personal_events']) {
+      const { error } = await db.from(table).delete().eq('edition_id', editionId);
+      if (error) throw error;
+    }
+  } else {
     const { data, error } = await db.from('editions').insert({ user_id: context.userId, issue_date: context.issueDate, status: 'draft', intro: '', region_intros: {} }).select('id').single();
     if (error) throw error;
     editionId = data.id;
@@ -270,7 +275,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
     articleRows.push({ edition_id: editionId, article_id: data.id, section: item.section, position: index + 1, summary: item.summary, translated_title: item.translated_title || item.title, original_title: item.original_title || '', reading_minutes: item.reading_minutes || 5 });
   }
   if (articleRows.length) {
-    const { error } = await db.from('edition_articles').upsert(articleRows, { onConflict: 'edition_id,article_id' });
+    const { error } = await db.from('edition_articles').insert(articleRows);
     if (error) throw error;
   }
 
