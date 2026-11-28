@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
-import { ArrowUpRight, BookOpen, CalendarDays, KeyRound, LoaderCircle, MapPin, Star } from 'lucide-react';
+import { ArrowUpRight, BookOpen, CalendarDays, KeyRound, LoaderCircle, MapPin, RotateCw, Star } from 'lucide-react';
 
 type Story = {
   id: string;
@@ -84,6 +84,7 @@ export default function App() {
     try { return JSON.parse(localStorage.getItem('atrito:saved-stories') ?? '{}') as Record<string, boolean>; } catch { return {}; }
   });
   const [speakingStory, setSpeakingStory] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
@@ -191,6 +192,24 @@ export default function App() {
     }
   }
 
+  async function refreshEdition() {
+    if (!session?.access_token || refreshing) return;
+    setRefreshing(true);
+    setNotice('Iniciando uma nova pesquisa editorial…');
+    try {
+      const response = await fetch('/api/v1/edition/refresh', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + session.access_token },
+      });
+      if (!response.ok) throw new Error('refresh');
+      setNotice('Pesquisa iniciada. A edição de hoje será atualizada assim que a apuração terminar.');
+    } catch {
+      setNotice('Não consegui iniciar a atualização agora.');
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   function toggleSaved(story: Story) {
     const next = { ...savedStories, [story.id]: !savedStories[story.id] };
     setSavedStories(next);
@@ -228,7 +247,7 @@ export default function App() {
       <header className="masthead">
         <a className="wordmark" href="/" aria-label="Atrito, início">ATRITO<span>•</span></a>
         <span className="edition-mark">JORNAL DE LEITURA · PORTO ALEGRE</span>
-        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>
+        <span className="date-mark">{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' }).format(new Date())}</span>{session && <button className="refresh-button" type="button" onClick={refreshEdition} disabled={refreshing}>{refreshing ? <LoaderCircle size={14} /> : <RotateCw size={14} />} {refreshing ? 'INICIANDO' : 'ATUALIZAR'}</button>}
       </header>
 
       <section className="opening">
