@@ -14,6 +14,7 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .from('editions')
       .select('issue_date,intro,edition_articles(summary,translated_title,original_title,articles(canonical_url,title,source_name,published_at,kind))')
       .eq('status', 'published')
+      .eq('is_public', true)
       .order('issue_date', { ascending: false })
       .limit(1)
       .maybeSingle();
