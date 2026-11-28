@@ -22,12 +22,27 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
       .maybeSingle();
     if (error) throw error;
     const rows = (data?.edition_articles ?? []) as Array<Record<string, unknown>>;
+    const articleIds = [...new Set(rows.map(row => {
+      const article = row.articles as Record<string, unknown> | null;
+      return typeof article?.id === 'string' ? article.id : null;
+    }).filter((id): id is string => id !== null))];
+    const ratings = new Map<string, number>();
+    if (articleIds.length) {
+      const { data: feedbackRows, error: feedbackError } = await db
+        .from('article_feedback')
+        .select('article_id,rating')
+        .eq('user_id', user.id)
+        .in('article_id', articleIds);
+      if (feedbackError) throw feedbackError;
+      for (const feedback of feedbackRows ?? []) ratings.set(feedback.article_id, feedback.rating);
+    }
     const articles = rows
       .sort((a, b) => Number(a.position) - Number(b.position))
       .map(row => {
         const article = row.articles as Record<string, unknown> | null;
         return {
           id: article?.id,
+          rating: typeof article?.id === 'string' ? ratings.get(article.id) ?? null : null,
           canonical_url: article?.canonical_url,
           title: row.translated_title || article?.title,
           original_title: row.original_title || null,
