@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowUpRight, BookOpen, LoaderCircle, Mail, Star } from 'lucide-react';
+import { ArrowUpRight, BookOpen, KeyRound, LoaderCircle, Star } from 'lucide-react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from './lib/supabase';
 
@@ -16,6 +16,8 @@ type Story = {
   rating?: number | null;
 };
 
+const SHARED_LOGIN_EMAIL = 'leitor@atrito.app';
+
 type Edition = {
   issue_date: string;
   intro: string;
@@ -26,7 +28,7 @@ type Edition = {
 export default function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [edition, setEdition] = useState<Edition | null>(null);
-  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(true);
   const [ratings, setRatings] = useState<Record<string, number | null>>({});
@@ -74,17 +76,23 @@ export default function App() {
     return () => { active = false; };
   }, [session?.access_token]);
 
-  async function requestMagicLink(event: FormEvent) {
+  async function signInWithSharedPassword(event: FormEvent) {
     event.preventDefault();
-    if (!supabase || !email.trim()) return;
+    if (!supabase || !password) return;
     setSending(true);
     setNotice('');
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: window.location.origin },
+    const { error } = await supabase.auth.signInWithPassword({
+      email: SHARED_LOGIN_EMAIL,
+      password,
     });
     setSending(false);
-    setNotice(error ? 'Não consegui enviar o link de acesso.' : 'Confira seu e-mail para abrir a revista.');
+    if (error) {
+      setNotice(error.message === 'Invalid login credentials'
+        ? 'Senha incorreta. Confira e tente novamente.'
+        : 'Não consegui validar a senha agora. Tente novamente em instantes.');
+      return;
+    }
+    setPassword('');
   }
 
   async function rateStory(story: Story, rating: number) {
@@ -130,9 +138,9 @@ export default function App() {
           <>
             <h1>Uma leitura<br /><em>com atrito.</em></h1>
             <p className="intro">Notícias, cultura e ensaios reunidos numa edição para ler sem pressa.</p>
-            {!session && <form className="signin" onSubmit={requestMagicLink}>
-              <label htmlFor="email">Seu e-mail</label>
-              <div className="signin-row"><Mail size={17} /><input id="email" type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} placeholder="voce@exemplo.com" required /><button type="submit" disabled={sending}>{sending ? 'Enviando…' : 'Entrar'}</button></div>
+            {!session && <form className="signin" onSubmit={signInWithSharedPassword}>
+              <label htmlFor="password">Senha de acesso</label>
+              <div className="signin-row"><KeyRound size={17} /><input id="password" type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} placeholder="Digite a senha compartilhada" required /><button type="submit" disabled={sending}>{sending ? 'Verificando…' : 'Entrar'}</button></div>
             </form>}
           </>
         )}
