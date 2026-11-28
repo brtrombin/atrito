@@ -8,6 +8,7 @@ type Context = {
   preferences: unknown;
   personalEvents: Array<Record<string, unknown>>;
   excludedUrls: Set<string>;
+  recoverableArticles: Item[];
 };
 
 type Item = {
@@ -110,9 +111,38 @@ async function loadContext(issueDate: string): Promise<Context> {
   }, { onConflict: 'user_id,issue_date' }).select('id').single();
   if (runError) throw runError;
 
-  const { data: history, error: historyError } = await db.from('articles').select('canonical_url')
-    .gte('first_seen_at', new Date(Date.now() - 120 * 86400000).toISOString()).limit(1500);
+  const historyCutoff = new Date(Date.now() - 120 * 86400000).toISOString();
+  const issueStart = new Date(`${issueDate}T00:00:00-03:00`).toISOString();
+  const nextIssueStart = new Date(new Date(`${issueDate}T00:00:00-03:00`).getTime() + 86400000).toISOString();
+  const { data: history, error: historyError } = await db.from('articles')
+    .select('canonical_url,title,source_name,published_at,raw_excerpt,region,kind,metadata,first_seen_at')
+    .gte('first_seen_at', historyCutoff).limit(1500);
   if (historyError) throw historyError;
+  const excludedUrls = new Set((history ?? [])
+    .filter(row => row.first_seen_at < issueStart)
+    .map(row => row.canonical_url));
+  const validRegions = new Set(['rs','brazil','latin_america','world','essay']);
+  const recoverableArticles: Item[] = (history ?? []).flatMap(row => {
+    if (row.first_seen_at < issueStart || row.first_seen_at >= nextIssueStart) return [];
+    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+    const body = typeof metadata.editorial_body === 'string' ? metadata.editorial_body : '';
+    const url = canonicalUrl(row.canonical_url);
+    const region = String(row.region ?? '');
+    if (!url || body.length < 500 || !validRegions.has(region)) return [];
+    const section = row.kind === 'essay' ? 'essay' : 'news';
+    const title = String(row.title ?? '');
+    const words = body.trim().split(/\\s+/).length;
+    const supporting = Array.isArray(metadata.supporting_urls) ? metadata.supporting_urls.filter((value): value is string => typeof value === 'string') : [];
+    return [{
+      title, translated_title: title, original_title: typeof metadata.original_title === 'string' ? metadata.original_title : '',
+      original_language: typeof metadata.original_language === 'string' ? metadata.original_language : 'pt',
+      url, source_name: String(row.source_name ?? new URL(url).hostname),
+      published_at: String(row.published_at ?? issueDate), region: region as Item['region'], section,
+      summary: String(row.raw_excerpt ?? ''), editorial_body: body, reading_minutes: Math.max(1, Math.ceil(words / 220)),
+      image_url: typeof metadata.hero_image_url === 'string' ? metadata.hero_image_url : '',
+      image_alt: typeof metadata.image_alt === 'string' ? metadata.image_alt : '', supporting_urls: supporting,
+    }];
+  });
   const { data: personal, error: personalError } = await db.from('personal_events')
     .select('title,starts_at,ends_at,event_date,location,notes').eq('user_id', user.id)
     .gte('event_date', issueDate).lte('event_date', new Date(new Date(issueDate + 'T12:00:00-03:00').getTime() + 7 * 86400000).toISOString().slice(0,10))
@@ -124,7 +154,7 @@ async function loadContext(issueDate: string): Promise<Context> {
     if (!personalEvents.some(row => row.event_date === event.event_date && row.title === event.title)) personalEvents.push(event);
   }
   await db.from('workflow_steps').upsert({ run_id: workflowRun.id, step_name: 'load_context', status: 'succeeded', attempt: 1, finished_at: new Date().toISOString() }, { onConflict: 'run_id,step_name' });
-  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, personalEvents, excludedUrls: new Set((history ?? []).map(row => row.canonical_url)) };
+  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, personalEvents, excludedUrls, recoverableArticles };
 }
 
 async function createResearchTask(issueDate: string): Promise<string> {
@@ -138,7 +168,7 @@ async function createResearchTask(issueDate: string): Promise<string> {
     'The package should balance public-interest news with culture: exhibitions, books, music, festivals, film, labor, rights, politics, environment, history, ideas and science. Avoid crime briefs and low-impact incidents. Verify dates and direct publisher URLs. Do not duplicate stories.',
     'For each story, provide an original 250–350 word Portuguese editorial reconstruction, not copied or near-verbatim prose. Explain context, evidence, stakes and uncertainty. Translate title and body into Brazilian Portuguese while retaining original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
     'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
-    'The opening is a single editorial paragraph that connects the issue. Include only claims supported by linked sources.',
+    'The opening is one concise, natural Portuguese editorial paragraph based only on the articles you return. Do not use Markdown, links, bullet points, headings, or mention items not included in articles.',
   ].join('\n\n');
   const output_schema = {
     type: 'json', json_schema: {
@@ -222,7 +252,7 @@ async function publishEdition(context: Context, result: { output?: { content?: E
   if (!research || !Array.isArray(research.articles)) throw new FatalError('Research output did not match the required edition format.');
   const db = adminClient();
   const uniqueArticles = new Map<string, Item>();
-  for (const item of research.articles) {
+  for (const item of [...research.articles, ...context.recoverableArticles]) {
     const url = canonicalUrl(item.url);
     if (!url || (item.editorial_body?.length ?? 0) < 500 || context.excludedUrls.has(url)) continue;
     if (!uniqueArticles.has(url)) uniqueArticles.set(url, item);
