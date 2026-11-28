@@ -35,7 +35,7 @@ const articleSchema = {
     original_language: { type: 'string' }, url: { type: 'string' }, source_name: { type: 'string' },
     published_at: { type: 'string' }, region: { type: 'string', enum: ['rs','brazil','latin_america','world','essay'] },
     section: { type: 'string', enum: ['news','essay'] }, summary: { type: 'string' },
-    editorial_body: { type: 'string', description: '250–350 words in original Portuguese prose, fact-checked and not copied from the source. Explain context, evidence, stakes, and uncertainty. Separate paragraphs with blank lines.' },
+    editorial_body: { type: 'string', description: '250–350 words in original Portuguese prose, fact-checked and not copied from the source. Begin with the event or argument, not the headline or summary; do not repeat the separate summary. Explain context, evidence, stakes, and uncertainty. Separate paragraphs with blank lines.' },
     reading_minutes: { type: 'integer' }, image_url: { type: 'string' },
     image_alt: { type: 'string' }, supporting_urls: { type: 'array', items: { type: 'string' } },
   },
@@ -121,6 +121,18 @@ async function loadContext(issueDate: string): Promise<Context> {
   const excludedUrls = new Set((history ?? [])
     .filter(row => row.first_seen_at < issueStart)
     .map(row => row.canonical_url));
+  const { data: currentEdition, error: currentEditionError } = await db.from('editions')
+    .select('id').eq('user_id', user.id).eq('issue_date', issueDate).maybeSingle();
+  if (currentEditionError) throw currentEditionError;
+  const currentLinks = currentEdition?.id
+    ? await db.from('edition_articles').select('articles(canonical_url)').eq('edition_id', currentEdition.id)
+    : { data: [], error: null };
+  if (currentLinks.error) throw currentLinks.error;
+  const currentlyPublishedUrls = new Set((currentLinks.data ?? []).flatMap((link: Record<string, unknown>) => {
+    const article = link.articles as Record<string, unknown> | null;
+    const url = typeof article?.canonical_url === 'string' ? canonicalUrl(article.canonical_url) : null;
+    return url ? [url] : [];
+  }));
   const validRegions = new Set(['rs','brazil','latin_america','world','essay']);
   const recoverableArticles: Item[] = (history ?? []).flatMap(row => {
     if (row.first_seen_at < issueStart || row.first_seen_at >= nextIssueStart) return [];
@@ -128,7 +140,7 @@ async function loadContext(issueDate: string): Promise<Context> {
     const body = typeof metadata.editorial_body === 'string' ? metadata.editorial_body : '';
     const url = canonicalUrl(row.canonical_url);
     const region = String(row.region ?? '');
-    if (!url || body.length < 500 || !validRegions.has(region)) return [];
+    if (!url || body.length < 500 || !validRegions.has(region) || currentlyPublishedUrls.has(url)) return [];
     const section = row.kind === 'essay' ? 'essay' : 'news';
     const title = String(row.title ?? '');
     const words = body.trim().split(/\s+/).length;
@@ -170,8 +182,8 @@ async function createResearchTask(issueDate: string, editorialProfile: string): 
     'Use the profile to guide topic selection, not to repeat personal information. Strongly prioritize the radical left, socialist, labor, feminist, anti-racist, decolonial, environmental justice, cultural and progressive perspectives. Prefer independent, public, cooperative, union, movement-based, and clearly progressive publishers. Use mainstream or centrist outlets mainly to verify facts when needed. Do not treat any source as an unquestionable authority; corroborate consequential claims.',
     'The issue should balance politics and public-interest reporting with culture: books, exhibitions, music, festivals, film, visual arts, ideas, history, science, labor and rights. Prefer cultural reporting with real public significance. Avoid crime briefs, routine official announcements, low-impact incidents, and generic economic updates unless there is a clear consequence for people.',
     'Verify publication dates, event dates, direct publisher URLs, names, figures and the status of events or decisions. Do not duplicate stories. If the source date is unclear, say so rather than presenting the item as fresh.',
-    'For each story, provide an original 250–350 word Portuguese editorial reconstruction, not copied or near-verbatim prose. Explain the event or argument, context, evidence, who is affected, stakes and uncertainty. Translate title and body into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
-    'The opening must be one concise editorial paragraph of 60–90 words in natural Brazilian Portuguese. It should name the strongest concrete subjects actually returned, explain why they matter together only where a real connection exists, and give the reader a clear sense of this edition. Avoid abstract slogans and generic AI phrases such as “ampliam a conversa”, “disputam o futuro”, “um mosaico de”, or “no centro do debate”. Do not list every headline. Do not use Markdown, links, bullets, headings, or mention items absent from the returned articles.',
+    'For each story, write a separate 25–40 word Portuguese deck that adds useful context without repeating the headline. Then provide a 250–350 word original Portuguese editorial reconstruction, not copied or near-verbatim prose. The body must begin with the reported event or argument, not another headline or a restatement of the deck. Explain context, evidence, who is affected, stakes and uncertainty. Translate title and body into Brazilian Portuguese while retaining the original title and language. Add one or two supporting URLs. Do not invent image URLs; leave them empty unless verified.',
+    'The opening must be one concise editorial paragraph of 60–90 words in natural Brazilian Portuguese. Lead with the strongest concrete development, then identify the actual mix of subjects that follows. Connect stories only where a clear relation exists. Never claim an exact number of essays unless that number matches the returned article list. Avoid abstract slogans, invented thematic unity, filler transitions, and generic AI phrases such as “ampliam a conversa”, “disputam o futuro”, “um mosaico de”, or “no centro do debate”. Do not list every headline. Do not use Markdown, links, bullets, headings, or mention items absent from the returned articles.',
     'Also find up to seven verified cultural events in Porto Alegre or Rio Grande do Sul within the next seven days. Prioritize exhibitions, openings, fairs, festivals, screenings, live music and public cultural programs. Include date, venue, price, official or credible source URL, and confidence. Leave personal calendar fields out.',
   ].join('\n\n');
   const output_schema = {
