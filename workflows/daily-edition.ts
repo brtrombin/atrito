@@ -163,7 +163,6 @@ async function createResearchTask(issueDate: string, editorialProfile: string): 
   const apiKey = process.env.PARALLEL_API_KEY;
   if (!apiKey) throw new FatalError('Parallel API is not configured.');
   const profile = editorialProfile.trim().slice(0, 8000);
-  const profile = editorialProfile.trim().slice(0, 8000);
   const prompt = [
     `Prepare a current daily magazine issue for ${issueDate} (America/Sao_Paulo), based only on public web sources.`,
     'Return exactly two current, consequential news stories about Rio Grande do Sul; two about Brazil; two about Latin America; two about the rest of the world; and at least three substantial essays. Do not satisfy a quota with duplicate coverage of the same event. Prefer essays published within 72 hours, otherwise within 42 days.',
