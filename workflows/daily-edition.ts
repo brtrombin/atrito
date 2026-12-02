@@ -124,7 +124,7 @@ async function loadICloudCalendarEvents(issueDate: string) {
 
 async function loadPublicRadarEvents(issueDate: string): Promise<EventRadarCulturalEvent[]> {
   const url = process.env.ATRI_TO_PUBLIC_RADAR_URL?.trim()
-    || 'https://raw.githubusercontent.com/brtrombin/atrito/main/radar-eventos-poa.md';
+    || 'https://raw.githubusercontent.com/brtrombin/atrito/radar-calendario/radar-eventos-poa.md';
   try {
     const parsedUrl = new URL(url);
     if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== 'raw.githubusercontent.com') {
