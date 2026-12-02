@@ -171,3 +171,7 @@ footer { display: flex; justify-content: space-between; gap: 16px; color: var(--
   .story-rating { flex-wrap: wrap; }
   .refresh-dialog { padding: 22px; }
 }
+
+.agenda-subscribe { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; padding: 9px 11px; border: 1px solid var(--line); color: var(--paper); text-decoration: none; font: 10px 'DM Mono',monospace; letter-spacing: .08em; }
+.agenda-subscribe:hover { border-color: var(--acid); color: var(--acid); }
+@media (max-width: 700px) { .agenda-title { flex-wrap: wrap; } .agenda-subscribe { margin-left: 0; } }
