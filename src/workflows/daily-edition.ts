@@ -220,7 +220,7 @@ async function syncPersonalAgendaStep(userId:string,issueDate:string){
   if(!jsonEvents.length){
    for(const line of raw.split(/\r?\n/).slice(0,2000)){
     const clean=line.trim();
-    if(!clean||/^(\|?\s*:?-{3,})/.test(clean))continue;
+    if(!clean||clean.startsWith("|---")||clean.startsWith(":---"))continue;
     let date="",time="",title="",location:string|null=null;
     if(clean.includes("|")){
      const columns=clean.replace(/^\|/,"").replace(/\|$/,"").split("|").map(part=>part.trim()).filter(Boolean);
