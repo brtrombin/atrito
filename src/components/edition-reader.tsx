@@ -48,7 +48,8 @@ export function EditionReader({email,edition,events,personalEvents,savedIds,read
     if(!response.ok)setNotice("Não foi possível registrar a avaliação.");
   }
   async function logout(){await fetch("/api/auth/logout",{method:"POST"});await clearOfflineEditions();router.replace("/login");router.refresh();}
-  return <main className="shell">\n    <OfflineCache edition={edition}/>
+  return <main className="shell">
+    <OfflineCache edition={edition}/>
     <header className="mast"><a className="brand" href="/"><span className="mark">a</span><span><span className="brand-name">Atrito</span><br/><span className="eyebrow">Revista pessoal independente</span></span></a><nav className="mast-actions"><a href="/saved">Salvos</a><a href="/archive">Arquivo</a><a href="/settings">Preferências</a><a href="/offline">Offline</a><a href="/feed.xml">RSS</a><button onClick={logout} title={email}>Sair</button></nav></header>
     <section className="hero"><div><div className="date">Publicação pessoal · {edition?dateLabel(edition.issue_date):"Edição diária"}</div><h1>Atrito<em>.</em></h1></div><div className="edition-id">{edition?"EDIÇÃO "+edition.issue_date.replaceAll("-","."):"JORNALISMO · CULTURA · IDEIAS"}</div></section>
     <section className="intro"><div className="intro-label">Editorial de abertura</div>{edition?.intro?<p>{edition.intro}</p>:<p className="empty">A próxima edição ainda não foi publicada. Não exibimos conteúdo fictício nem manchetes de demonstração.</p>}</section>

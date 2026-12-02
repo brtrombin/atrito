@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { CREATORS } from "@/lib/editorial";
+import { isIP } from "node:net";
 const defaults=()=>({
  interest_profile:process.env.ATRI_TO_EDITORIAL_PROFILE||"Fotografia, pensamento crítico, política, design, escrita, filosofia, tecnologia, música, audiovisual, cultura, ciência e Porto Alegre.",
  creators:[...CREATORS],
@@ -23,7 +24,7 @@ function normalize(value:any){
    if(typeof source?.name!=="string"||typeof source?.url!=="string")return[];
    try{
     const url=new URL(source.url.trim());
-    if(url.protocol!=="https:"||url.username||url.password||url.hostname==="localhost"||url.hostname.endsWith(".localhost"))return[];
+    if(url.protocol!=="https:"||url.username||url.password||isIP(url.hostname)||["localhost",".localhost",".local",".internal",".test"].some(suffix=>url.hostname===suffix||url.hostname.endsWith(suffix)))return[];
     const region=["rs","brazil","latin_america","world"].includes(source.region)?source.region:"world";
     const kind=["news","essay","article"].includes(source.kind)?source.kind:"article";
     return [{name:source.name.trim().slice(0,100),url:url.toString(),region,kind}].filter(item=>item.name.length>0);
