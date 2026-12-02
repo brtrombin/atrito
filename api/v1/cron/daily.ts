@@ -4,6 +4,7 @@ import { HookConflictError } from 'workflow/errors';
 import { dailyEditionWorkflow } from '../../../workflows/daily-edition.js';
 import type { ApiRequest, ApiResponse } from '../../../server/supabase.js';
 import { adminClient } from '../../../server/supabase.js';
+import { deriveSupabasePassword } from '../../../server/shared-auth.js';
 
 function issueDate() {
   const parts = new Intl.DateTimeFormat('en-CA', {
@@ -41,11 +42,25 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
     const date = issueDate();
     const db = adminClient();
     const email = process.env.ATRI_TO_SHARED_LOGIN_EMAIL?.trim().toLowerCase();
-    if (!email) throw new Error('Shared login account is not configured.');
+    const sharedPassword = process.env.ATRI_TO_SHARED_LOGIN_PASSWORD ?? '';
+    const serverKey = process.env.VITE_SUPABASE_SECRET_KEY || process.env.VITE_SUPABASE_SERVICE_ROLE_KEY || '';
+    if (!email || !sharedPassword || !serverKey) throw new Error('Shared login account is not configured.');
     const { data: users, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
     if (usersError) throw usersError;
-    const userId = users.users.find(user => user.email?.toLowerCase() === email)?.id;
-    if (!userId) throw new Error('Shared login account is not initialized.');
+    let account = users.users.find(user => user.email?.toLowerCase() === email);
+    if (!account) {
+      const supabasePassword = deriveSupabasePassword(email, sharedPassword, serverKey);
+      const { data, error } = await db.auth.admin.createUser({
+        email, password: supabasePassword, email_confirm: true,
+      });
+      if (error) throw error;
+      account = data.user;
+    }
+    const userId = account.id;
+    const { error: profileError } = await db.from('profiles').upsert({
+      id: userId, locale: 'pt-BR', timezone: 'America/Sao_Paulo',
+    }, { onConflict: 'id' });
+    if (profileError) throw profileError;
 
     const { data: edition, error: editionError } = await db.from('editions').select('id,status')
       .eq('user_id', userId).eq('issue_date', date).maybeSingle();
