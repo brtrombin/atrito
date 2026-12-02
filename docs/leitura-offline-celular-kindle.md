@@ -25,12 +25,13 @@ Regra de ouro: **um único formato de dados (o "pacote da edição") alimenta o 
 | A2 | Formato acoplado à tela | o objeto `Edition` da API é o que vai para o IndexedDB | criar o **pacote da edição v1** (abaixo) e gravar o pacote |
 | A3 | Imagens não funcionam offline | `<img src>` externo | baixar a imagem de capa de cada matéria para a Cache API (`atrito-images-v1`) ao salvar o pacote; se falhar, mostrar sem imagem. Limitar a ~300 KB por imagem |
 | A4 | Primeiro acesso offline frágil | SW faz cache de `/` só após navegar | pré-cache do `index.html` e dos assets gerados pelo build (lista de arquivos no SW gerada no build) |
-| A5 | Sem indicação de estado | aviso genérico | mostrar "Salvo para ler offline · edição de DD/MM" e um seletor das edições salvas |
-| A6 | Sem baixar sob demanda | só ao abrir | botão "Baixar para ler offline" que força o download do pacote do dia e das imagens |
+| A5 | Sem indicação de estado | aviso genérico | linha discreta no topo: "Edição de DD/MM no aparelho" (ou "baixando…"). Só informação, sem ação do usuário |
 | A7 | iOS pode apagar dados de PWA não usado | não tratado | pedir `navigator.storage.persist()` e explicar na tela de configurações: instalar na Tela de Início |
 | A8 | Download depende de abrir o app | só baixa quando abre | **pré-download às 7h sem abrir o app**, ver seção abaixo |
 
 ## Pré-download às 7h (requisito principal)
+
+Princípio: **offline é o comportamento padrão e automático.** Nenhum botão, opção ou configuração para "salvar para ler offline". Toda edição publicada vai para o aparelho sozinha.
 
 Objetivo: ao abrir o app às 7h, a edição do dia já está inteira no aparelho, mesmo sem internet naquele momento.
 
@@ -110,7 +111,7 @@ Regras do pacote:
 3. Imagens baixadas aparecem offline; as que falharam não quebram o layout.
 4. Artigos guardados continuam disponíveis offline e não somem com a limpeza das edições antigas.
 5. Nenhum dado da agenda pessoal aparece sem login nem no RSS.
-6. A identidade visual atual não muda, exceto o seletor de edições e o indicador offline.
+6. A identidade visual atual não muda, exceto o indicador discreto e a tela "Arquivo". **Não existe botão de baixar ou salvar para offline: o download é sempre automático.**
 7. Testes: unitários para o schema do pacote, para a rotação das 7 edições e para o parser de parágrafos; teste manual descrito no PR com celular em modo avião.
 8. `npm ci`, `npm run typecheck`, `npm test` e `npm run build` passam, e o servidor gerado sobe localmente (`node .output/server/index.mjs`) com `GET /` e `GET /api/v1/health` em 200.
 
