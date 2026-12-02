@@ -97,12 +97,37 @@ Regras do pacote:
 - Mudanças incompatíveis exigem `version: 2`; o app precisa ler v1 para sempre.
 - Validar o pacote com schema (zod ou JSON Schema) no servidor antes de responder e no cliente antes de gravar.
 
-## Fase B, Kindle (não implementar agora, só não bloquear)
+## EPUB diário para leitura contínua (entra AGORA, serve celular e Kindle)
 
-- `GET /api/v1/edition/:date.epub` gerado **a partir do pacote v1**: um XHTML por seção, só `h1/h2/p/blockquote`, CSS mínimo, sem JS, imagens em tons de cinza opcionais, índice navegável.
-- Mesmo princípio do celular: o Kindle modificado roda um agendamento local (cron do jailbreak) às 06:50 que baixa o EPUB do dia com o token de dispositivo e apaga o do dia anterior. O arquivo fica no Supabase.
-- Entrega no Kindle com KOReader: catálogo OPDS autenticado simples (`/opds`) listando os EPUBs dos últimos 7 dias, ou sincronização por pasta. Decidir quando o mod do Kindle estiver definido.
-- Por isso a Fase A **não pode** depender de nada que só exista na interface (estado React, CSS, componentes) para montar o conteúdo.
+Decisão de 02/12/2026: o EPUB sai da Fase B e entra nesta entrega. É a garantia de "baixado de madrugada" no iPhone (Atalhos roda em horário fixo; o push do PWA o iOS pode pular) e é o mesmo arquivo que o Kindle vai baixar depois.
+
+### Geração
+
+- `GET /api/v1/edition/:date.epub` e `/api/v1/edition/latest.epub`, gerados **a partir do pacote v1**, autenticados por token de dispositivo (header `Authorization: Bearer`), nunca públicos se houver `private_agenda`.
+- Gerar e guardar no Supabase Storage privado na publicação da edição (07:00); o endpoint só serve o arquivo pronto. Nome: `atrito-YYYY-MM-DD.epub`.
+- EPUB 3 válido (rodar `epubcheck` no CI com um pacote de exemplo), com `nav.xhtml` e fallback `toc.ncx`.
+- Tamanho alvo abaixo de 2 MB; imagens opcionais, JPEG em até 800 px de largura.
+
+### Pensado para tela contínua (rolagem), não paginação
+
+- **Um único XHTML com a edição inteira** no spine. Rolagem sem quebra entre seções e sem "fim de capítulo". O índice (`nav`) aponta para âncoras dentro desse arquivo.
+- Metadado `<meta property="rendition:flow">scrolled-continuous</meta>` e `rendition:layout` = `reflowable`.
+- Proibido `page-break-*`/`break-before` forçado, altura fixa, `position`, colunas, tabelas de layout e larguras em px.
+- Ordem: cabeçalho (Atrito · data por extenso · tempo total de leitura) → abertura → índice compacto clicável (seção, título, minutos) → agenda do Radar POA em lista curta (data, hora se houver, título, local) → seções. Cada seção: nome em versalete + editorial. Cada matéria: linha de contexto (fonte · data · min), título, resumo em destaque, matéria completa, linha final com "fonte original" (link) e "↑ índice".
+- Separação visual por espaço e um fio fino entre matérias, para a rolagem ter respiro e marcos claros sem depender de página.
+- Tipografia que **respeita o leitor**: não fixar `font-family` nem cor de fundo no corpo; tamanhos em `em`; `line-height: 1.5`; `hyphens: auto` com `lang="pt-BR"`; cores com `currentColor` para funcionar em modo escuro, sépia e e-ink.
+- Links internos e de volta ao índice em toda matéria, porque em rolagem longa o "voltar" é o principal meio de navegação.
+- Sem JavaScript, sem fontes embutidas, sem CSS que dependa de leitor específico.
+
+### Entrega no iPhone
+
+- Automação pessoal do app Atalhos, "Hora do dia 06:00, executar imediatamente": baixa `latest.epub` com o token, salva em `iCloud Drive/Atrito/` substituindo o do dia anterior. O dia anterior fica no Supabase.
+- Abrir no app de leitura com modo de rolagem contínua (Apple Books tem "Rolagem" nas opções de tema). Validar no primeiro teste se o Books importa sozinho a partir do Atalhos; se não importar sem desbloqueio, usar um leitor que leia direto da pasta do iCloud. **Este ponto precisa de teste real no aparelho antes de fechar.**
+- Entregar o arquivo `.shortcut` ou o passo a passo exato em `docs/atalho-iphone.md`.
+
+### Kindle (depois, mesmo arquivo)
+
+- O Kindle modificado roda um agendamento local (cron do jailbreak) às 06:00 que baixa o mesmo `latest.epub` com outro token de dispositivo e apaga o do dia anterior. KOReader tem modo de rolagem contínua, então o mesmo layout serve.
 
 ## Critérios de aceite da Fase A
 
@@ -113,8 +138,9 @@ Regras do pacote:
 5. Nenhum dado da agenda pessoal aparece sem login nem no RSS.
 6. A identidade visual atual não muda, exceto o indicador discreto e a tela "Arquivo". **Não existe botão de baixar ou salvar para offline: o download é sempre automático.**
 7. Testes: unitários para o schema do pacote, para a rotação das 7 edições e para o parser de parágrafos; teste manual descrito no PR com celular em modo avião.
-8. `npm ci`, `npm run typecheck`, `npm test` e `npm run build` passam, e o servidor gerado sobe localmente (`node .output/server/index.mjs`) com `GET /` e `GET /api/v1/health` em 200.
+8. EPUB do dia passa no `epubcheck`, abre em modo rolagem no Apple Books sem quebra entre seções, e o Atalho das 06:00 baixa o arquivo com o iPhone bloqueado.
+9. `npm ci`, `npm run typecheck`, `npm test` e `npm run build` passam, e o servidor gerado sobe localmente (`node .output/server/index.mjs`) com `GET /` e `GET /api/v1/health` em 200.
 
 ## Fora de escopo
 
-PR #3 (Next.js), troca de stack, mudança visual, alteração do Radar POA, geração de EPUB.
+PR #3 (Next.js), troca de stack, mudança visual do app, alteração do Radar POA, automação do Kindle.
