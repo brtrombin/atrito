@@ -20,10 +20,14 @@ export async function POST(request:Request){
     let owner=page.users.find(user=>user.email?.toLowerCase()===email);
     const password=derived(email,expected,serverKey);
     if(!owner){const {data,error}=await admin.auth.admin.createUser({email,password,email_confirm:true});if(error)throw error;owner=data.user;}
-    else{const {error}=await admin.auth.admin.updateUserById(owner.id,{password});if(error)throw error;}
     const supabase=await createServerSupabaseClient();
-    const {error}=await supabase.auth.signInWithPassword({email,password});
-    if(error)throw error;
+    let signIn=await supabase.auth.signInWithPassword({email,password});
+    if(signIn.error?.code==="invalid_credentials"){
+      const {error:updateError}=await admin.auth.admin.updateUserById(owner.id,{password});
+      if(updateError)throw updateError;
+      signIn=await supabase.auth.signInWithPassword({email,password});
+    }
+    if(signIn.error)throw signIn.error;
     await admin.from("atrito_v2_profiles").upsert({user_id:owner.id,locale:"pt-BR",timezone:"America/Sao_Paulo"},{onConflict:"user_id"});
     return NextResponse.json({ok:true});
   }catch(error){console.error("atrito.login.failed",{message:error instanceof Error?error.message.slice(0,160):"Unknown"});return NextResponse.json({error:"access_unavailable"},{status:503});}

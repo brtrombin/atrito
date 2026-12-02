@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SOURCES, CREATORS, CULTURAL_SPACES } from "@/lib/editorial";
 import { canonicalUrl, inWindow, wordCount, isValidIsoDate } from "@/lib/normalize";
 import { safeFetchText, extractPublishedDate, isDirectYouTubeVideo } from "@/lib/safe-fetch";
+import { eventPageHasProof } from "@/lib/event-proof";
 
 type Region="rs"|"brazil"|"latin_america"|"world";
 type Candidate={title:string;url:string;source_name:string;published_at:string;region:Region;kind:"news"|"essay"|"article";excerpt:string;fallback?:boolean};
@@ -164,11 +165,16 @@ async function publishStep(userId:string,issueDate:string,candidates:Candidate[]
  const editorials:Record<string,string>={};
  for(const key of sections){const has=unique.some(item=>item.section_key===key),copy=String(result.section_editorials?.[key]??"").trim(),count=wordCount(copy);if(has&&(count<30||count>50))throw new Error("Editorial de seção fora do limite: "+key);editorials[key]=has?copy:"";}
  const maxDate=new Date(issueDate+"T12:00:00-03:00");maxDate.setDate(maxDate.getDate()+7);const max=maxDate.toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
- const events=(result.events??[]).flatMap((event:ResultEvent)=>{
+ const eventsWithProof=await Promise.all((result.events??[]).map(async (event:ResultEvent)=>{
   const url=canonicalUrl(event.url),proof=url?evidence.get(url):null;
-  if(!url||!proof||event.confidence!=="high"||!event.venue?.trim()||!isValidIsoDate(event.starts_on)||event.starts_on<issueDate||event.starts_on>max)return[];
-  return [{...event,url,source_name:proof.title||event.source_name}];
- });
+  if(!url||!proof||event.confidence!=="high"||!event.venue?.trim()||!isValidIsoDate(event.starts_on)||event.starts_on<issueDate||event.starts_on>max)return null;
+  try{
+   const page=await safeFetchText(url,{maxBytes:2_000_000,timeoutMs:9_000,maxRedirects:3});
+   if(!eventPageHasProof(page.text,{title:event.title,starts_on:event.starts_on,venue:event.venue}))return null;
+   return {...event,url,source_name:proof.title||event.source_name};
+  }catch{return null;}
+ }));
+ const events=eventsWithProof.filter((event):event is NonNullable<typeof event>=>Boolean(event));
  const db=createAdminClient();
  const {data,error}=await db.rpc("atrito_v2_publish_edition",{p_user_id:userId,p_issue_date:issueDate,p_intro:result.intro.trim(),p_section_editorials:editorials,p_articles:unique,p_events:events,p_evidence:result.evidence});
  if(error)throw error;
@@ -180,16 +186,39 @@ async function syncPersonalAgendaStep(userId:string,issueDate:string){
  // Agenda privada: sincronizada isoladamente. Conteúdo nunca é enviado à pesquisa nem ao RSS.
  const records:Array<{source_key:string;title:string;event_date:string;starts_at:string|null;ends_at:string|null;location:string|null;source:string}>=[];
  const raw=process.env.ATRI_TO_EVENT_RADAR_MD||"";
+ const toTimestamp=(date:string,value:unknown)=>{
+  if(typeof value!=="string"||!value.trim())return null;
+  const text=value.trim();
+  const local=text.match(/^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/);
+  if(local){const parsed=new Date(date+"T"+local[1]+":"+local[2]+":"+(local[3]||"00")+"-03:00");return Number.isNaN(parsed.getTime())?null:parsed.toISOString();}
+  const parsed=new Date(text);
+  return Number.isNaN(parsed.getTime())?null:parsed.toISOString();
+ };
  if(raw.trim()){
   try{
-   const parsed=JSON.parse(raw);
-   if(Array.isArray(parsed))for(const item of parsed.slice(0,500)){
+   let parsed:any;
+   try{parsed=JSON.parse(raw);}catch{parsed=null;}
+   const jsonEvents=Array.isArray(parsed)?parsed:Array.isArray(parsed?.events)?parsed.events:[];
+   for(const item of jsonEvents.slice(0,500)){
     if(typeof item?.title!=="string"||typeof (item.event_date||item.date)!=="string")continue;
     const date=String(item.event_date||item.date).slice(0,10);
     if(!isValidIsoDate(date))continue;
-    records.push({source_key:"md:"+String(item.id||item.title+date),title:item.title.slice(0,240),event_date:date,starts_at:typeof item.starts_at==="string"?item.starts_at:null,ends_at:typeof item.ends_at==="string"?item.ends_at:null,location:typeof item.location==="string"?item.location.slice(0,300):null,source:"private_markdown"});
+    records.push({source_key:"md:"+String(item.id||item.title+date),title:item.title.slice(0,240),event_date:date,starts_at:toTimestamp(date,item.starts_at??item.time),ends_at:toTimestamp(date,item.ends_at),location:typeof item.location==="string"?item.location.slice(0,300):null,source:"private_markdown"});
+  }
+  if(!jsonEvents.length){
+   for(const line of raw.split(/\\r?\\n/).slice(0,2000)){
+    const clean=line.trim().replace(/^\\|/,"").replace(/\\|$/,"").replace(/^[-*]\\s*/,"").replace(/^\\*\\*/,"");
+    const columns=clean.split("|").map(part=>part.trim()).filter(Boolean);
+    const dateMatch=clean.match(/(\\d{4}-\\d{2}-\\d{2})/);
+    if(!dateMatch)continue;
+    const date=dateMatch[1];if(!isValidIsoDate(date))continue;
+    const timeMatch=clean.match(/(?:^|\\s)(\\d{2}:\\d{2}(?::\\d{2})?)(?:\\s|$)/);
+    const title=columns.length>1?columns.find(part=>!part.includes(date)&&!/^\\d{2}:\\d{2}/.test(part)):clean.replace(date,"").replace(/[|–—:-]/g," ").trim();
+    if(!title||title.length<2)continue;
+    const location=columns.length>2?columns.find(part=>part!==title&&part!==date&&!/^\\d{2}:\\d{2}/.test(part))??null:null;
+    records.push({source_key:"md:"+date+":"+title.toLowerCase().slice(0,100),title:title.slice(0,240),event_date:date,starts_at:toTimestamp(date,timeMatch?.[1]),ends_at:null,location:location?.slice(0,300)??null,source:"private_markdown"});
    }
-  }catch{/* Source may be Markdown rather than JSON. */}
+  }
  }
  const icsUrl=process.env.ATRI_TO_ICAL_URL||"";
  if(icsUrl){
@@ -209,13 +238,13 @@ async function syncPersonalAgendaStep(userId:string,issueDate:string){
        if(line==="END:VEVENT"&&event){
         const summary=String(event.SUMMARY||"").replace(/\\n/g," ").replace(/\\,/g,",").replace(/\\;/g,";");
         const start=String(event.DTSTART||"");
+        const end=String(event.DTEND||"");
         const dateMatch=start.match(/(\\d{4})(\\d{2})(\\d{2})/);
         if(summary&&dateMatch){
          const date=dateMatch[1]+"-"+dateMatch[2]+"-"+dateMatch[3];
-         let starts_at:string|null=null;
-         const timeMatch=start.match(/T(\\d{2})(\\d{2})(\\d{2})?(Z)?$/);
-         if(timeMatch){const iso=date+"T"+timeMatch[1]+":"+timeMatch[2]+":"+(timeMatch[3]||"00")+(timeMatch[4]?"Z":"-03:00");const parsedDate=new Date(iso);if(!Number.isNaN(parsedDate.getTime()))starts_at=parsedDate.toISOString();}
-         records.push({source_key:"ics:"+String(event.UID||summary+date),title:summary.slice(0,240),event_date:date,starts_at,ends_at:null,location:typeof event.LOCATION==="string"?event.LOCATION.replace(/\\,/g,",").slice(0,300):null,source:"ical"});
+         const parseIcsDate=(value:string)=>{const match=value.match(/(\\d{4})(\\d{2})(\\d{2})(?:T(\\d{2})(\\d{2})(\\d{2})?(Z)?)?/);if(!match)return null;const day=match[1]+"-"+match[2]+"-"+match[3];if(!match[4])return null;const stamp=day+"T"+match[4]+":"+match[5]+":"+(match[6]||"00")+(match[7]?"Z":"-03:00");const parsedDate=new Date(stamp);return Number.isNaN(parsedDate.getTime())?null:parsedDate.toISOString();};
+         const starts_at=parseIcsDate(start),ends_at=parseIcsDate(end);
+         records.push({source_key:"ics:"+String(event.UID||summary+date),title:summary.slice(0,240),event_date:date,starts_at,ends_at,location:typeof event.LOCATION==="string"?event.LOCATION.replace(/\\,/g,",").slice(0,300):null,source:"ical"});
         }
         event=null;continue;
        }

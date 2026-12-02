@@ -12,5 +12,6 @@ export default async function ArchiveEditionPage({params}:{params:Promise<{date:
  const {data:personalEvents}=await db.from("atrito_v2_personal_events").select("id,title,event_date,starts_at,location").eq("user_id",auth.user.id).gte("event_date",date).lte("event_date",date).order("event_date");
  const {data:saved}=await db.from("atrito_v2_saved_articles").select("article_id").eq("user_id",auth.user.id);
  const {data:reads}=await db.from("atrito_v2_article_reads").select("article_id").eq("user_id",auth.user.id);
- return <EditionReader email={auth.user.email??""} edition={{...edition,articles}} events={events??[]} personalEvents={personalEvents??[]} savedIds={(saved??[]).map((x:any)=>x.article_id)} readIds={(reads??[]).map((x:any)=>x.article_id)} databaseError=""/>;
+ const {data:ratings}=await db.from("atrito_v2_article_feedback").select("article_id,rating").eq("user_id",auth.user.id);
+ return <EditionReader email={auth.user.email??""} edition={{...edition,articles}} events={events??[]} personalEvents={personalEvents??[]} savedIds={(saved??[]).map((x:any)=>x.article_id)} readIds={(reads??[]).map((x:any)=>x.article_id)} initialRatings={Object.fromEntries((ratings??[]).map((x:any)=>[x.article_id,x.rating]))} databaseError=""/>;
 }
