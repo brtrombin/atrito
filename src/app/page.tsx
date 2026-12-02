@@ -31,6 +31,8 @@ export default async function HomePage() {
     .gte("event_date", today).lte("event_date", after).order("event_date").limit(30);
   const { data: saved } = await supabase.from("atrito_v2_saved_articles")
     .select("article_id").eq("user_id", auth.user.id);
+  const { data: reads } = await supabase.from("atrito_v2_article_reads")
+    .select("article_id").eq("user_id", auth.user.id);
 
   return <EditionReader
     email={auth.user.email ?? ""}
@@ -38,6 +40,7 @@ export default async function HomePage() {
     events={(events ?? []) as any}
     personalEvents={(personalEvents ?? []) as any}
     savedIds={(saved ?? []).map((row: any) => row.article_id)}
+    readIds={(reads ?? []).map((row: any) => row.article_id)}
     databaseError={error?.message ?? ""}
   />;
 }

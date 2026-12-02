@@ -7,6 +7,8 @@ create table if not exists public.atrito_v2_articles(id uuid primary key default
 create table if not exists public.atrito_v2_edition_articles(edition_id uuid not null references public.atrito_v2_editions(id) on delete cascade,article_id uuid not null references public.atrito_v2_articles(id) on delete cascade,section_key text not null check(section_key in('rs','brazil','world','essays','discoveries')),position integer not null default 0,primary key(edition_id,article_id));
 create table if not exists public.atrito_v2_cultural_events(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,edition_id uuid not null references public.atrito_v2_editions(id) on delete cascade,title text not null,starts_on date not null,ends_on date,starts_at time,venue text not null,address text,category text not null default 'Cultura',price_text text,description text not null default '',url text not null,source_name text not null,confidence text not null check(confidence in('high','medium','unconfirmed')),verified_at timestamptz not null default now());
 create table if not exists public.atrito_v2_personal_events(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,source_key text not null,title text not null,event_date date not null,starts_at timestamptz,ends_at timestamptz,location text,source text not null default 'icloud',updated_at timestamptz not null default now(),unique(user_id,source_key));
+create table if not exists public.atrito_v2_article_reads(user_id uuid not null references auth.users(id) on delete cascade,article_id uuid not null references public.atrito_v2_articles(id) on delete cascade,read_at timestamptz not null default now(),primary key(user_id,article_id));
+create table if not exists public.atrito_v2_dashboard_snapshots(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,issue_date date not null,payload jsonb not null default '{}'::jsonb,fetched_at timestamptz not null default now(),unique(user_id,issue_date));
 create table if not exists public.atrito_v2_saved_articles(user_id uuid not null references auth.users(id) on delete cascade,article_id uuid not null references public.atrito_v2_articles(id) on delete cascade,created_at timestamptz not null default now(),primary key(user_id,article_id));
 create table if not exists public.atrito_v2_article_feedback(user_id uuid not null references auth.users(id) on delete cascade,article_id uuid not null references public.atrito_v2_articles(id) on delete cascade,rating integer not null check(rating between 1 and 5),created_at timestamptz not null default now(),primary key(user_id,article_id));
 create table if not exists public.atrito_v2_workflow_runs(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,issue_date date not null,status text not null default 'queued' check(status in('queued','running','succeeded','failed')),current_step text not null default 'queued',attempts integer not null default 0,started_at timestamptz,finished_at timestamptz,error_message text,created_at timestamptz not null default now(),unique(user_id,issue_date));
@@ -21,6 +23,8 @@ alter table public.atrito_v2_articles enable row level security;
 alter table public.atrito_v2_edition_articles enable row level security;
 alter table public.atrito_v2_cultural_events enable row level security;
 alter table public.atrito_v2_personal_events enable row level security;
+alter table public.atrito_v2_article_reads enable row level security;
+alter table public.atrito_v2_dashboard_snapshots enable row level security;
 alter table public.atrito_v2_saved_articles enable row level security;
 alter table public.atrito_v2_article_feedback enable row level security;
 alter table public.atrito_v2_workflow_runs enable row level security;
@@ -31,10 +35,14 @@ create policy "v2 article owner" on public.atrito_v2_articles for select using(a
 create policy "v2 edition links owner" on public.atrito_v2_edition_articles for select using(exists(select 1 from public.atrito_v2_editions e where e.id=edition_id and e.user_id=auth.uid()));
 create policy "v2 culture owner" on public.atrito_v2_cultural_events for select using(auth.uid()=user_id);
 create policy "v2 personal owner" on public.atrito_v2_personal_events for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
+create policy "v2 reads owner" on public.atrito_v2_article_reads for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
+create policy "v2 dashboard owner" on public.atrito_v2_dashboard_snapshots for select using(auth.uid()=user_id);
 create policy "v2 saved owner" on public.atrito_v2_saved_articles for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
 create policy "v2 feedback owner" on public.atrito_v2_article_feedback for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
 create policy "v2 workflow owner" on public.atrito_v2_workflow_runs for select using(auth.uid()=user_id);
-grant select on public.atrito_v2_profiles,public.atrito_v2_preferences,public.atrito_v2_editions,public.atrito_v2_articles,public.atrito_v2_edition_articles,public.atrito_v2_cultural_events,public.atrito_v2_personal_events,public.atrito_v2_saved_articles,public.atrito_v2_article_feedback,public.atrito_v2_workflow_runs to authenticated;
+grant select on public.atrito_v2_profiles,public.atrito_v2_preferences,public.atrito_v2_editions,public.atrito_v2_articles,public.atrito_v2_edition_articles,public.atrito_v2_cultural_events,public.atrito_v2_personal_events,public.atrito_v2_article_reads,public.atrito_v2_dashboard_snapshots,public.atrito_v2_saved_articles,public.atrito_v2_article_feedback,public.atrito_v2_workflow_runs to authenticated;
+grant insert,update,delete on public.atrito_v2_preferences to authenticated;
+grant insert,update,delete on public.atrito_v2_article_reads to authenticated;
 grant insert,delete on public.atrito_v2_saved_articles to authenticated;
 grant insert,update,delete on public.atrito_v2_article_feedback to authenticated;
 create or replace function public.atrito_v2_publish_edition(p_user_id uuid,p_issue_date date,p_intro text,p_section_editorials jsonb,p_articles jsonb,p_events jsonb,p_evidence jsonb) returns uuid language plpgsql security definer set search_path=public,pg_temp as $$

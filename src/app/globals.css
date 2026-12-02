@@ -13,3 +13,17 @@
 @media(max-width:900px){.grid{grid-template-columns:1fr;gap:20px}.side{position:static;display:grid;grid-template-columns:1fr 1fr;gap:18px}}
 @media(max-width:600px){.shell{padding:0 20px 34px}.hero{padding-top:36px;grid-template-columns:1fr}.hero h1{font-size:clamp(52px,18vw,78px)}.intro{grid-template-columns:1fr;gap:12px;padding:18px 0 21px}.intro p{font-size:21px}.story{grid-template-columns:1fr;gap:10px}.actions{flex-direction:row;align-items:center;justify-content:space-between}.side{display:block}.footer{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+.story.read{opacity:.62}.story.read h3{text-decoration:line-through;text-decoration-thickness:1px}.read-toggle{border:0;background:transparent;color:var(--muted);padding:4px 0;font:9px var(--mono);text-transform:uppercase;letter-spacing:.05em}.mast-actions{flex-wrap:wrap;align-items:center}.mast-actions a{color:var(--ink)}.mast-actions a:hover,.mast-actions button:hover{color:var(--accent)}
+
+.settings-intro{max-width:760px;font:19px/1.5 var(--serif);margin:0 0 30px;color:#55534b}
+.settings-form{max-width:760px;display:grid;gap:10px;padding-bottom:60px}
+.settings-form label{font:10px var(--mono);text-transform:uppercase;letter-spacing:.1em;margin-top:14px;color:var(--accent)}
+.settings-form textarea{width:100%;resize:vertical;border:1px solid var(--line);background:var(--white);padding:13px 14px;color:var(--ink);font:14px/1.55 var(--sans);border-radius:2px}
+.form-hint{font:12px/1.5 var(--sans);color:var(--muted);margin:0}
+.settings-actions{display:flex;gap:20px;align-items:center;margin-top:15px}
+.settings-actions a{font:10px var(--mono);text-transform:uppercase;color:var(--muted)}
+.archive-entry{padding:24px 0;border-bottom:1px solid var(--line);max-width:900px}
+.archive-entry h2{font:500 27px/1.2 var(--serif);margin:9px 0}
+.archive-entry h2 a{text-decoration:none}
+@media(max-width:600px){.mast-actions{gap:10px}.mast-actions a,.mast-actions button{font-size:8px}.settings-actions{flex-wrap:wrap}}
