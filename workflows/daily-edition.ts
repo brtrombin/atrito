@@ -122,6 +122,32 @@ async function loadICloudCalendarEvents(issueDate: string) {
   return parseIcalendar(text, issueDate).filter(event => String(event.event_date) <= maximumDate);
 }
 
+async function loadPublicRadarEvents(issueDate: string): Promise<EventRadarCulturalEvent[]> {
+  const url = process.env.ATRI_TO_PUBLIC_RADAR_URL?.trim()
+    || 'https://raw.githubusercontent.com/brtrombin/atrito/main/radar-eventos-poa.md';
+  try {
+    const parsedUrl = new URL(url);
+    if (parsedUrl.protocol !== 'https:' || parsedUrl.hostname !== 'raw.githubusercontent.com') {
+      throw new Error('Public Radar URL must use raw.githubusercontent.com over HTTPS.');
+    }
+    const response = await fetch(parsedUrl, {
+      headers: { accept: 'text/markdown, text/plain' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) throw new Error('Radar source returned HTTP ' + response.status);
+    const markdown = await response.text();
+    if (!markdown.trim() || markdown.length > 250_000) throw new Error('Radar source is empty or exceeds the size limit.');
+    return parseEventRadar(markdown, issueDate)?.culturalEvents ?? [];
+  } catch (error) {
+    console.warn('atrito.daily.public_radar_unavailable', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+      message: error instanceof Error ? error.message.slice(0, 200) : 'Unknown failure',
+    });
+    return [];
+  }
+}
+
 async function loadContext(issueDate: string): Promise<Context> {
   'use step';
   console.info('atrito.daily.load_context', { issueDate });
@@ -211,6 +237,7 @@ async function loadContext(issueDate: string): Promise<Context> {
   });
   const eventRadar = parseEventRadar(process.env.ATRI_TO_EVENT_RADAR_MD ?? '', issueDate);
   const cultureSnapshot = parseCulturalEventSnapshot(process.env.ATRI_TO_CULTURAL_EVENTS ?? '');
+  const publicRadarEvents = await loadPublicRadarEvents(issueDate);
   const calendarEvents = eventRadar ? null : await loadICloudCalendarEvents(issueDate);
   let personalEvents: Array<Record<string, unknown>>;
   if (eventRadar) {
@@ -226,7 +253,11 @@ async function loadContext(issueDate: string): Promise<Context> {
     personalEvents = [...(personal ?? [])];
   }
   await db.from('workflow_steps').upsert({ run_id: workflowRun.id, step_name: 'load_context', status: 'succeeded', attempt: 1, finished_at: new Date().toISOString() }, { onConflict: 'run_id,step_name' });
-  return { userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, ratingSignals, personalEvents, culturalEvents: cultureSnapshot.length ? cultureSnapshot : eventRadar?.culturalEvents ?? [], excludedUrls, recoverableArticles };
+  return {
+    userId: user.id, workflowRunId: workflowRun.id, issueDate, preferences, ratingSignals, personalEvents,
+    culturalEvents: publicRadarEvents.length ? publicRadarEvents : cultureSnapshot.length ? cultureSnapshot : eventRadar?.culturalEvents ?? [],
+    excludedUrls, recoverableArticles,
+  };
 }
 
 type FeedSource = { name: string; url: string; region: Item['region']; kind: 'news'|'essay'; };

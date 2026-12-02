@@ -1,7 +1,7 @@
 name: verify
 on:
   push:
-    branches: [migration/foundation]
+    branches: [migration/foundation, radar-calendario]
   pull_request:
     branches: [main]
 

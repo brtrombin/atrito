@@ -28,6 +28,25 @@ describe('parseEventRadar', () => {
     expect(JSON.stringify(result?.culturalEvents)).not.toContain('Compromisso particular');
   });
 
+  it('parses the published six-column Radar POA table without losing links or confidence', () => {
+    const markdown = [
+      '### Feiras e grandes eventos',
+      '| Quando | Evento | Onde | Por que pra ti | Link | Confiança |',
+      '| --- | --- | --- | --- | --- | --- |',
+      '| Até sáb 5/12; ter a sex 14h–17h, sáb 8h–12h | Brechó beneficente | Rua Cabral, 546 | Garimpo (#13), no bairro vizinho | [Aliança FM](https://example.org/brecho) | Alta |',
+      '| Qui 3 a 23/12, ter a dom 17h–23h | Porto Alegre Encantada | Parque Harmonia | Grande evento da cidade | [Jornal do Comércio](https://example.org/natal) | Média |',
+    ].join('\n');
+    const result = parseEventRadar(markdown, '2026-12-02');
+    expect(result?.culturalEvents).toHaveLength(2);
+    expect(result?.culturalEvents[0]).toMatchObject({
+      starts_on: '2026-12-02', ends_on: '2026-12-05', url: 'https://example.org/brecho', confidence: 'high',
+    });
+    expect(result?.culturalEvents[1]).toMatchObject({
+      starts_on: '2026-12-03', ends_on: '2026-12-23', url: 'https://example.org/natal', confidence: 'medium',
+    });
+    expect(result?.culturalEvents[0].description).toContain('Garimpo (#13)');
+  });
+
   it('returns null when no radar file is configured', () => {
     expect(parseEventRadar('', '2026-11-28')).toBeNull();
   });
