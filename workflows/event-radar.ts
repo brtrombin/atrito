@@ -23,6 +23,9 @@ function datesFrom(value: string, issueDate: string) {
     const end = dateFor(Number(matches[1][1]), Number(matches[1][2]), issueDate);
     return { starts_on: start, ends_on: end };
   }
+  if (matches.length === 1 && /\b(?:até|ate)\b/i.test(value)) {
+    return { starts_on: issueDate, ends_on: dateFor(Number(matches[0][1]), Number(matches[0][2]), issueDate) };
+  }
   if (matches.length === 1) {
     const single = value.match(new RegExp(`\\b(\\d{1,2})\\s*(?:e|,)\\s*(?:seg|ter|qua|qui|sex|sáb|sab|dom)?\\s*${matches[0][1]}\\/${matches[0][2]}\\b`, 'i'));
     if (single) return {
@@ -85,16 +88,22 @@ function culturalEvents(markdown: string, issueDate: string): EventRadarCultural
       const when = cells[0] ?? '';
       const rawTitle = cells[1] ?? '';
       const venue = clean(cells[2] ?? '');
-      const url = rawTitle.match(/\]\((https?:\/\/[^)]+)\)/)?.[1] ?? cells[3]?.match(/\]\((https?:\/\/[^)]+)\)/)?.[1] ?? '';
+      const linkCell = cells.find(cell => /\]\(https?:\/\/[^)]+\)/i.test(cell)) ?? '';
+      const url = rawTitle.match(/\]\((https?:\/\/[^)]+)\)/)?.[1]
+        ?? linkCell.match(/\]\((https?:\/\/[^)]+)\)/)?.[1]
+        ?? '';
       const title = clean(rawTitle);
       const dates = datesFrom(when, issueDate);
       if (!dates || !title || !venue || !url) continue;
-      const confidence = /\balta\b/i.test(cells[4] ?? '') ? 'high' : /\bmédia\b/i.test(cells[4] ?? '') ? 'medium' : 'unconfirmed';
+      const confidenceText = cells[cells.length - 1] ?? '';
+      const confidence = /\balta\b/i.test(confidenceText) ? 'high' : /\bmédia\b|\bmedia\b/i.test(confidenceText) ? 'medium' : 'unconfirmed';
       const detail = title.includes(':') ? title.slice(title.indexOf(':') + 1).trim() : title;
+      const rationale = cells.length >= 6 ? clean(cells[3] ?? '') : '';
       output.push({
         title, ...dates, starts_at: startTime(when, dates.starts_on), venue,
-        address: venue, category, price_text: /grátis|gratuit[oa]/i.test(`${when} ${rawTitle}`) ? 'Gratuito' : 'Preço a confirmar',
-        description: `${detail} · ${when}`, url, source_name: new URL(url).hostname.replace(/^www\./, ''), confidence,
+        address: venue, category, price_text: /grátis|gratuit[oa]/i.test(when + ' ' + rawTitle) ? 'Gratuito' : 'Preço a confirmar',
+        description: [detail, rationale, when].filter(Boolean).join(' · '), url,
+        source_name: new URL(url).hostname.replace(/^www\./, ''), confidence,
       });
     }
   }
