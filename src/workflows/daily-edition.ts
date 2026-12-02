@@ -1,7 +1,7 @@
 import Parser from "rss-parser";
 import { FatalError, RetryableError } from "workflow";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { SOURCES, CREATORS } from "@/lib/editorial";
+import { SOURCES, CREATORS, CULTURAL_SPACES } from "@/lib/editorial";
 import { canonicalUrl, inWindow, wordCount } from "@/lib/normalize";
 
 type Region="rs"|"brazil"|"latin_america"|"world";

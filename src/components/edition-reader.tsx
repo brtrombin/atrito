@@ -13,6 +13,8 @@ function dateLabel(value:string) { return new Intl.DateTimeFormat("pt-BR",{day:"
 function kindLabel(kind:string) { return ({news:"Notícia",essay:"Ensaio",article:"Artigo",video:"Vídeo"} as Record<string,string>)[kind] ?? "Leitura"; }
 
 import { DashboardPanel } from "@/components/dashboard-panel";
+import { OfflineCache } from "@/components/offline-cache";
+import { clearOfflineEditions } from "@/lib/offline";
 
 export function EditionReader({email,edition,events,personalEvents,savedIds,readIds,dashboard,databaseError}:any) {
   const [active,setActive] = useState<SectionKey|"all">("all");
@@ -45,9 +47,9 @@ export function EditionReader({email,edition,events,personalEvents,savedIds,read
     const response=await fetch("/api/feedback",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({article_id:id,rating:value})});
     if(!response.ok)setNotice("Não foi possível registrar a avaliação.");
   }
-  async function logout(){await fetch("/api/auth/logout",{method:"POST"});router.replace("/login");router.refresh();}
-  return <main className="shell">
-    <header className="mast"><a className="brand" href="/"><span className="mark">a</span><span><span className="brand-name">Atrito</span><br/><span className="eyebrow">Revista pessoal independente</span></span></a><nav className="mast-actions"><a href="/saved">Salvos</a><a href="/archive">Arquivo</a><a href="/settings">Preferências</a><a href="/feed.xml">RSS</a><button onClick={logout} title={email}>Sair</button></nav></header>
+  async function logout(){await fetch("/api/auth/logout",{method:"POST"});await clearOfflineEditions();router.replace("/login");router.refresh();}
+  return <main className="shell">\n    <OfflineCache edition={edition}/>
+    <header className="mast"><a className="brand" href="/"><span className="mark">a</span><span><span className="brand-name">Atrito</span><br/><span className="eyebrow">Revista pessoal independente</span></span></a><nav className="mast-actions"><a href="/saved">Salvos</a><a href="/archive">Arquivo</a><a href="/settings">Preferências</a><a href="/offline">Offline</a><a href="/feed.xml">RSS</a><button onClick={logout} title={email}>Sair</button></nav></header>
     <section className="hero"><div><div className="date">Publicação pessoal · {edition?dateLabel(edition.issue_date):"Edição diária"}</div><h1>Atrito<em>.</em></h1></div><div className="edition-id">{edition?"EDIÇÃO "+edition.issue_date.replaceAll("-","."):"JORNALISMO · CULTURA · IDEIAS"}</div></section>
     <section className="intro"><div className="intro-label">Editorial de abertura</div>{edition?.intro?<p>{edition.intro}</p>:<p className="empty">A próxima edição ainda não foi publicada. Não exibimos conteúdo fictício nem manchetes de demonstração.</p>}</section>
     <DashboardPanel snapshot={dashboard}/>
