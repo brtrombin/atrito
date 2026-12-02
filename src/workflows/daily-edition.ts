@@ -2,7 +2,8 @@ import Parser from "rss-parser";
 import { FatalError, RetryableError } from "workflow";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SOURCES, CREATORS, CULTURAL_SPACES } from "@/lib/editorial";
-import { canonicalUrl, inWindow, wordCount } from "@/lib/normalize";
+import { canonicalUrl, inWindow, wordCount, isValidIsoDate } from "@/lib/normalize";
+import { safeFetchText, extractPublishedDate, isDirectYouTubeVideo } from "@/lib/safe-fetch";
 
 type Region="rs"|"brazil"|"latin_america"|"world";
 type Candidate={title:string;url:string;source_name:string;published_at:string;region:Region;kind:"news"|"essay"|"article";excerpt:string;fallback?:boolean};
@@ -33,14 +34,13 @@ async function collectStep(userId:string):Promise<Candidate[]>{
  const disabled=new Set<string>(config.disabled_sources??[]);
  const custom=Array.isArray(config.custom_sources)?config.custom_sources.flatMap((source:any)=>{
   if(typeof source?.name!=="string"||typeof source?.url!=="string")return[];
-  try{const url=new URL(source.url);if(url.protocol!=="https:"||url.username||url.password)return[];return [{name:source.name,url:url.toString(),region:source.region as Region,kind:source.kind as Candidate["kind"]}];}catch{return[];}
+  try{const url=new URL(source.url);if(url.protocol!=="https:"||url.username||url.password||!["rs","brazil","latin_america","world"].includes(source.region)||!["news","essay","article"].includes(source.kind))return[];return [{name:source.name,url:url.toString(),region:source.region as Region,kind:source.kind as Candidate["kind"]}];}catch{return[];}
  }):[];
  const activeSources=[...SOURCES,...custom].filter(source=>!disabled.has(source.name));
  const results=await Promise.all(activeSources.map(async source=>{
   try{
-   const response=await fetch(source.url,{headers:{accept:"application/rss+xml, application/atom+xml, application/xml"},signal:AbortSignal.timeout(10000),redirect:"follow"});
-   if(!response.ok)return[];const xml=await response.text();if(xml.length>4_000_000)return[];
-   const feed=await parser.parseString(xml);return(feed.items??[]).slice(0,30).flatMap(item=>{
+   const upstream=await safeFetchText(source.url,{maxBytes:4_000_000,timeoutMs:10_000,maxRedirects:4,accept:"application/rss+xml, application/atom+xml, application/xml,text/xml"});
+   const feed=await parser.parseString(upstream.text);return(feed.items??[]).slice(0,30).flatMap(item=>{
     const title=String(item.title??"").trim(),url=canonicalUrl(String(item.link??"")),date=item.isoDate||item.pubDate;
     const timestamp=date?Date.parse(date):NaN;
     if(!title||!url||!Number.isFinite(timestamp))return[];
@@ -121,11 +121,29 @@ async function publishStep(userId:string,issueDate:string,candidates:Candidate[]
  "use step";
  const now=Date.now(),byUrl=new Map(candidates.map(item=>[item.url,item])),evidence=new Map(result.evidence.map(item=>[item.url,item]));
  const hasFreshEssays=candidates.some(item=>item.kind==="essay"&&!item.fallback);
+ const externalDates=new Map<string,string>();
+ const externalItems=(result.articles??[]).filter((item:ResultArticle)=>{
+  const url=canonicalUrl(item.url);
+  return Boolean(url&&!byUrl.has(url)&&evidence.has(url));
+ });
+ await Promise.all(externalItems.map(async (item:ResultArticle)=>{
+  const url=canonicalUrl(item.url);
+  if(!url)return;
+  if(item.kind==="video"&&!isDirectYouTubeVideo(url))return;
+  try{
+   const page=await safeFetchText(url,{maxBytes:2_000_000,timeoutMs:9_000,maxRedirects:3});
+   const published=extractPublishedDate(page.text);
+   if(published)externalDates.set(url,published);
+  }catch(error){
+   console.warn("atrito.external_date.unverified",{host:new URL(url).hostname});
+  }
+ }));
  const articles:ResultArticle[]=(result.articles??[]).flatMap((item:ResultArticle)=>{
   const url=canonicalUrl(item.url);if(!url)return[];
   const candidate=byUrl.get(url),proof=evidence.get(url);if(!candidate&&!proof)return[];
-  const kind=item.kind,published=candidate?.published_at||item.published_at;
+  const kind=item.kind,published=candidate?.published_at||externalDates.get(url)||null;
   if(!published)return[];
+  if(kind==="video"&&!isDirectYouTubeVideo(url)&&!candidate)return[];
   const essayFallback=kind==="essay"&&!hasFreshEssays&&candidate?.fallback===true&&Date.now()-Date.parse(published)<=42*24*3600000;
   if(!(essayFallback||inWindow(published,kind,now)))return[];
   const region=candidate?.region||item.region;
@@ -142,7 +160,11 @@ async function publishStep(userId:string,issueDate:string,candidates:Candidate[]
  const editorials:Record<string,string>={};
  for(const key of sections){const has=unique.some(item=>item.section_key===key),copy=String(result.section_editorials?.[key]??"").trim(),count=wordCount(copy);if(has&&(count<30||count>50))throw new Error("Editorial de seção fora do limite: "+key);editorials[key]=has?copy:"";}
  const maxDate=new Date(issueDate+"T12:00:00-03:00");maxDate.setDate(maxDate.getDate()+7);const max=maxDate.toLocaleDateString("en-CA",{timeZone:"America/Sao_Paulo"});
- const events=(result.events??[]).flatMap((event:ResultEvent)=>{const url=canonicalUrl(event.url),proof=url?evidence.get(url):null;if(!url||!proof||event.confidence!=="high"||!event.venue?.trim()||event.starts_on<issueDate||event.starts_on>max)return[];return [{...event,url,source_name:proof.title||event.source_name}];});
+ const events=(result.events??[]).flatMap((event:ResultEvent)=>{
+  const url=canonicalUrl(event.url),proof=url?evidence.get(url):null;
+  if(!url||!proof||event.confidence!=="high"||!event.venue?.trim()||!isValidIsoDate(event.starts_on)||event.starts_on<issueDate||event.starts_on>max)return[];
+  return [{...event,url,source_name:proof.title||event.source_name}];
+ });
  const db=createAdminClient();
  const {data,error}=await db.rpc("atrito_v2_publish_edition",{p_user_id:userId,p_issue_date:issueDate,p_intro:result.intro.trim(),p_section_editorials:editorials,p_articles:unique,p_events:events,p_evidence:result.evidence});
  if(error)throw error;
@@ -160,7 +182,7 @@ async function syncPersonalAgendaStep(userId:string,issueDate:string){
    if(Array.isArray(parsed))for(const item of parsed.slice(0,500)){
     if(typeof item?.title!=="string"||typeof (item.event_date||item.date)!=="string")continue;
     const date=String(item.event_date||item.date).slice(0,10);
-    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))continue;
+    if(!isValidIsoDate(date))continue;
     records.push({source_key:"md:"+String(item.id||item.title+date),title:item.title.slice(0,240),event_date:date,starts_at:typeof item.starts_at==="string"?item.starts_at:null,ends_at:typeof item.ends_at==="string"?item.ends_at:null,location:typeof item.location==="string"?item.location.slice(0,300):null,source:"private_markdown"});
    }
   }catch{/* Source may be Markdown rather than JSON. */}
@@ -169,11 +191,12 @@ async function syncPersonalAgendaStep(userId:string,issueDate:string){
  if(icsUrl){
   try{
    const url=new URL(icsUrl);
-   const allowed=url.protocol==="https:"&&(url.hostname==="icloud.com"||url.hostname.endsWith(".icloud.com")||url.hostname==="google.com"||url.hostname.endsWith(".google.com"));
+   const approvedHost=(host:string)=>host==="icloud.com"||host.endsWith(".icloud.com")||host==="google.com"||host.endsWith(".google.com");
+   const allowed=url.protocol==="https:"&&approvedHost(url.hostname.toLowerCase());
    if(allowed){
-    const response=await fetch(url,{signal:AbortSignal.timeout(12000),headers:{accept:"text/calendar"}});
-    if(response.ok){
-     const text=await response.text();
+    const upstream=await safeFetchText(url.toString(),{maxBytes:2_000_000,timeoutMs:12_000,maxRedirects:3,accept:"text/calendar"});
+    if(approvedHost(new URL(upstream.finalUrl).hostname.toLowerCase())){
+     const text=upstream.text;
      if(text.length<=2_000_000){
       const lines=text.replace(/\\r?\\n[ \\t]/g,"").split(/\\r?\\n/);
       let event:any=null;
