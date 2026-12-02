@@ -16,12 +16,12 @@ import { DashboardPanel } from "@/components/dashboard-panel";
 import { OfflineCache } from "@/components/offline-cache";
 import { clearOfflineEditions } from "@/lib/offline";
 
-export function EditionReader({email,edition,events,personalEvents,savedIds,readIds,dashboard,databaseError}:any) {
+export function EditionReader({email,edition,events,personalEvents,savedIds,readIds,dashboard,initialRatings={},databaseError}:any) {
   const [active,setActive] = useState<SectionKey|"all">("all");
   const [query,setQuery] = useState("");
   const [saved,setSaved] = useState<Set<string>>(()=>new Set(savedIds));
   const [read,setRead] = useState<Set<string>>(()=>new Set(readIds));
-  const [ratings,setRatings] = useState<Record<string,number>>({});
+  const [ratings,setRatings] = useState<Record<string,number>>(initialRatings);
   const [notice,setNotice] = useState("");
   const router = useRouter();
   const articles:Article[] = edition?.articles ?? [];

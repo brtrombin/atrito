@@ -31,6 +31,10 @@ async function collectStep(userId:string):Promise<Candidate[]>{
  const db=createAdminClient();
  const {data:pref}=await db.from("atrito_v2_preferences").select("config_json").eq("user_id",userId).order("version",{ascending:false}).limit(1).maybeSingle();
  const config=(pref?.config_json??{}) as any;
+ const {data:history}=await db.from("atrito_v2_articles").select("canonical_url,title").eq("user_id",userId).order("created_at",{ascending:false}).limit(2000);
+ const historyUrls=new Set((history??[]).map((row:any)=>row.canonical_url));
+ const titleKey=(value:string)=>value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const historyTitles=new Set((history??[]).map((row:any)=>titleKey(row.title)));
  const disabled=new Set<string>(config.disabled_sources??[]);
  const custom=Array.isArray(config.custom_sources)?config.custom_sources.flatMap((source:any)=>{
   if(typeof source?.name!=="string"||typeof source?.url!=="string")return[];
@@ -56,7 +60,7 @@ async function collectStep(userId:string):Promise<Candidate[]>{
    });
   }catch(error){console.warn("atrito.feed.failed",{source:source.name,message:error instanceof Error?error.message.slice(0,120):"Unavailable"});return[];}
  }));
- const seen=new Set<string>();const unique=results.flat().filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;});
+ const seen=new Set<string>();const unique=results.flat().filter(item=>{if(seen.has(item.url)||historyUrls.has(item.url)||historyTitles.has(titleKey(item.title)))return false;seen.add(item.url);return true;});
  const hasFreshEssays=unique.some(item=>item.kind==="essay"&&!item.fallback);
  return unique.filter(item=>item.kind!=="essay"||!item.fallback||!hasFreshEssays).slice(0,280);
 }
@@ -71,7 +75,7 @@ async function researchStep(userId:string,issueDate:string,candidates:Candidate[
  const creators=Array.isArray(config.creators)?config.creators.filter((x:any)=>typeof x==="string").slice(0,100):CREATORS;
  const culturalSpaces=Array.isArray(config.cultural_spaces)?config.cultural_spaces.filter((x:any)=>typeof x==="string").slice(0,100):CULTURAL_SPACES;
  const excludedTopics=Array.isArray(config.excluded_topics)?config.excluded_topics.filter((x:any)=>typeof x==="string").slice(0,100):[];
- const {data:feedback}=await db.from("atrito_v2_article_feedback").select("rating,article:atrito_v2_articles(title,source_name)").eq("user_id",userId).order("created_at",{ascending:false}).limit(40);
+ const {data:feedback}=await db.from("atrito_v2_article_feedback").select("rating,updated_at,article:atrito_v2_articles(title,source_name)").eq("user_id",userId).order("updated_at",{ascending:false}).limit(40);
  const feedbackNotes=(feedback??[]).flatMap((row:any)=>{const article=Array.isArray(row.article)?row.article[0]:row.article;return article?[{rating:row.rating,title:article.title,source:article.source_name}]:[];});
  const cultural=(process.env.ATRI_TO_CULTURAL_EVENTS??"").slice(0,9000);
  const prompt=[

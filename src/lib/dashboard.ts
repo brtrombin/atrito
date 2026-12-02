@@ -1,5 +1,5 @@
 export type DashboardMetric={label:string;value:string;detail:string;source:string;sourceUrl:string;asOf:string};
-export type DashboardSnapshot={currency:DashboardMetric|null;ibovesa:DashboardMetric|null;weather:DashboardMetric|null;uv:DashboardMetric|null;fetchedAt:string};
+export type DashboardSnapshot={currency:DashboardMetric|null;ibovespa:DashboardMetric|null;weather:DashboardMetric|null;uv:DashboardMetric|null;fetchedAt:string};
 async function safeJson(url:string,headers:Record<string,string>={}){
  const response=await fetch(url,{headers,signal:AbortSignal.timeout(7000),next:{revalidate:900}});
  if(!response.ok)throw new Error("Source status "+response.status);
@@ -53,6 +53,6 @@ async function weather():Promise<{weather:DashboardMetric|null;uv:DashboardMetri
  }catch{return {weather:null,uv:null};}
 }
 export async function getDashboardSnapshot():Promise<DashboardSnapshot>{
- const [currencyResult,ibovesaResult,weatherResult]=await Promise.all([currency(),ibovespa(),weather()]);
- return {currency:currencyResult,ibovesa:ibovesaResult,weather:weatherResult.weather,uv:weatherResult.uv,fetchedAt:new Date().toISOString()};
+ const [currencyResult,ibovespaResult,weatherResult]=await Promise.all([currency(),ibovespa(),weather()]);
+ return {currency:currencyResult,ibovespa:ibovespaResult,weather:weatherResult.weather,uv:weatherResult.uv,fetchedAt:new Date().toISOString()};
 }

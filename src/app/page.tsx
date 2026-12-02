@@ -35,6 +35,8 @@ export default async function HomePage() {
     .select("article_id").eq("user_id", auth.user.id);
   const { data: reads } = await supabase.from("atrito_v2_article_reads")
     .select("article_id").eq("user_id", auth.user.id);
+  const { data: ratings } = await supabase.from("atrito_v2_article_feedback")
+    .select("article_id,rating").eq("user_id", auth.user.id);
 
   return <EditionReader
     email={auth.user.email ?? ""}
@@ -44,6 +46,7 @@ export default async function HomePage() {
     savedIds={(saved ?? []).map((row: any) => row.article_id)}
     readIds={(reads ?? []).map((row: any) => row.article_id)}
     dashboard={dashboard}
+    initialRatings={Object.fromEntries((ratings??[]).map((row:any)=>[row.article_id,row.rating]))}
     databaseError={error?.message ?? ""}
   />;
 }
