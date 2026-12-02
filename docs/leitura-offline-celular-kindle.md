@@ -5,8 +5,8 @@ Escopo: app atual em `main` (React/Vite + Nitro na Vercel + Supabase). O PR #3 (
 
 ## Objetivo
 
-1. **Fase A, celular:** abrir o Atrito no celular sem internet e ler as últimas edições completas: abertura, editoriais, resumos, matéria completa (`editorial_body`), agenda do Radar POA e artigos guardados.
-2. **Fase B, Kindle (depois):** gerar um EPUB diário a partir do **mesmo pacote** da Fase A, para ler no Kindle com KOReader. A Fase B não pode exigir mudar o formato definido na Fase A.
+1. **Fase A, celular:** abrir o Atrito no celular sem internet e ler a edição do dia completa: abertura, editoriais, resumos, matéria completa (`editorial_body`), agenda do Radar POA e artigos guardados.
+2. **EPUB diário (agora):** gerado do mesmo pacote, baixado às 06:00 pelo Atalhos no iPhone e, depois, pelo Kindle com KOReader. Desenhado para rolagem contínua.
 
 Regra de ouro: **um único formato de dados (o "pacote da edição") alimenta o celular e o Kindle.** A interface do celular e o gerador de EPUB são só dois leitores desse pacote.
 
@@ -137,7 +137,7 @@ Decisão de 02/12/2026: o EPUB sai da Fase B e entra nesta entrega. É a garanti
 4. Artigos guardados continuam disponíveis offline e não somem com a limpeza das edições antigas.
 5. Nenhum dado da agenda pessoal aparece sem login nem no RSS.
 6. A identidade visual atual não muda, exceto o indicador discreto e a tela "Arquivo". **Não existe botão de baixar ou salvar para offline: o download é sempre automático.**
-7. Testes: unitários para o schema do pacote, para a rotação das 7 edições e para o parser de parágrafos; teste manual descrito no PR com celular em modo avião.
+7. Testes: unitários para o schema do pacote, para a troca da edição do dia no aparelho (nunca apagar a anterior antes de gravar a nova) e para o parser de parágrafos; teste manual descrito no PR com celular em modo avião.
 8. EPUB do dia passa no `epubcheck`, abre em modo rolagem no Apple Books sem quebra entre seções, e o Atalho das 06:00 baixa o arquivo com o iPhone bloqueado.
 9. `npm ci`, `npm run typecheck`, `npm test` e `npm run build` passam, e o servidor gerado sobe localmente (`node .output/server/index.mjs`) com `GET /` e `GET /api/v1/health` em 200.
 
