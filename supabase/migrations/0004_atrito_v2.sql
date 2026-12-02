@@ -1,6 +1,7 @@
 -- Migração aditiva Atrito v2, sem alterar tabelas antigas.
 create extension if not exists pgcrypto;
 create table if not exists public.atrito_v2_profiles(user_id uuid primary key references auth.users(id) on delete cascade,locale text not null default 'pt-BR',timezone text not null default 'America/Sao_Paulo',created_at timestamptz not null default now());
+create table if not exists public.atrito_v2_preferences(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,version integer not null,config_json jsonb not null default '{}'::jsonb,created_at timestamptz not null default now(),unique(user_id,version));
 create table if not exists public.atrito_v2_editions(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,issue_date date not null,intro text not null,section_editorials jsonb not null default '{}'::jsonb,status text not null default 'draft' check(status in('draft','generating','published','failed')),source_basis jsonb not null default '[]'::jsonb,published_at timestamptz,created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(user_id,issue_date));
 create table if not exists public.atrito_v2_articles(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,canonical_url text not null,title text not null,original_title text,source_name text not null,published_at timestamptz not null,region text not null check(region in('rs','brazil','latin_america','world')),kind text not null check(kind in('news','essay','article','video')),summary text not null,why_relevant text not null default '',created_at timestamptz not null default now(),updated_at timestamptz not null default now(),unique(user_id,canonical_url));
 create table if not exists public.atrito_v2_edition_articles(edition_id uuid not null references public.atrito_v2_editions(id) on delete cascade,article_id uuid not null references public.atrito_v2_articles(id) on delete cascade,section_key text not null check(section_key in('rs','brazil','world','essays','discoveries')),position integer not null default 0,primary key(edition_id,article_id));
@@ -14,6 +15,7 @@ create index if not exists atrito_v2_articles_date_idx on public.atrito_v2_artic
 create index if not exists atrito_v2_personal_date_idx on public.atrito_v2_personal_events(user_id,event_date);
 create index if not exists atrito_v2_culture_date_idx on public.atrito_v2_cultural_events(edition_id,starts_on);
 alter table public.atrito_v2_profiles enable row level security;
+alter table public.atrito_v2_preferences enable row level security;
 alter table public.atrito_v2_editions enable row level security;
 alter table public.atrito_v2_articles enable row level security;
 alter table public.atrito_v2_edition_articles enable row level security;
@@ -23,6 +25,7 @@ alter table public.atrito_v2_saved_articles enable row level security;
 alter table public.atrito_v2_article_feedback enable row level security;
 alter table public.atrito_v2_workflow_runs enable row level security;
 create policy "v2 profile owner" on public.atrito_v2_profiles for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
+create policy "v2 preferences owner" on public.atrito_v2_preferences for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
 create policy "v2 edition owner" on public.atrito_v2_editions for select using(auth.uid()=user_id);
 create policy "v2 article owner" on public.atrito_v2_articles for select using(auth.uid()=user_id);
 create policy "v2 edition links owner" on public.atrito_v2_edition_articles for select using(exists(select 1 from public.atrito_v2_editions e where e.id=edition_id and e.user_id=auth.uid()));
@@ -31,12 +34,13 @@ create policy "v2 personal owner" on public.atrito_v2_personal_events for all us
 create policy "v2 saved owner" on public.atrito_v2_saved_articles for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
 create policy "v2 feedback owner" on public.atrito_v2_article_feedback for all using(auth.uid()=user_id) with check(auth.uid()=user_id);
 create policy "v2 workflow owner" on public.atrito_v2_workflow_runs for select using(auth.uid()=user_id);
-grant select on public.atrito_v2_profiles,public.atrito_v2_editions,public.atrito_v2_articles,public.atrito_v2_edition_articles,public.atrito_v2_cultural_events,public.atrito_v2_personal_events,public.atrito_v2_saved_articles,public.atrito_v2_article_feedback,public.atrito_v2_workflow_runs to authenticated;
+grant select on public.atrito_v2_profiles,public.atrito_v2_preferences,public.atrito_v2_editions,public.atrito_v2_articles,public.atrito_v2_edition_articles,public.atrito_v2_cultural_events,public.atrito_v2_personal_events,public.atrito_v2_saved_articles,public.atrito_v2_article_feedback,public.atrito_v2_workflow_runs to authenticated;
 grant insert,delete on public.atrito_v2_saved_articles to authenticated;
 grant insert,update,delete on public.atrito_v2_article_feedback to authenticated;
 create or replace function public.atrito_v2_publish_edition(p_user_id uuid,p_issue_date date,p_intro text,p_section_editorials jsonb,p_articles jsonb,p_events jsonb,p_evidence jsonb) returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_edition uuid;v_status text;v_article uuid;v_item jsonb;v_event jsonb;v_position integer:=0;
 begin
+ perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_issue_date::text, 0));
  if jsonb_array_length(coalesce(p_articles,'[]'::jsonb))=0 then raise exception 'Cannot publish an empty edition'; end if;
  select id,status into v_edition,v_status from public.atrito_v2_editions where user_id=p_user_id and issue_date=p_issue_date;
  if v_status='published' then return v_edition; end if;
