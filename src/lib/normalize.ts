@@ -13,7 +13,7 @@ export function canonicalUrl(value: string): string | null {
 export function wordCount(value: string) { return value.trim().split(/\s+/).filter(Boolean).length; }
 export function inWindow(value: string, kind: "news" | "essay" | "article" | "video", now = Date.now()) {
   const time = Date.parse(value);
-  if (!Number.isFinite(time) || time > now + 3600000) return false;
+  if (!Number.isFinite(time) || time > now) return false;
   const hours = kind === "news" ? 48 : kind === "essay" ? 72 : 168;
   return now - time <= hours * 3600000;
 }
