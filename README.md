@@ -35,3 +35,6 @@ Validação: `npm run typecheck`, `npm test` e `npm run build`.
 O cron apenas inicia o workflow. O workflow coleta RSS em paralelo, normaliza e deduplica candidatos, pesquisa e sintetiza a pauta, valida datas, links, evidências e limites editoriais, e só então publica a edição numa transação SQL. Se a geração falhar, a edição válida anterior permanece publicada.
 
 O RSS público fica em `/feed.xml`. A agenda pessoal nunca é incluída no RSS nem enviada a serviços externos de pesquisa.
+## Preview
+
+A branch `rebuild/nextjs-foundation` usa uma variável `ATRI_TO_SHARED_LOGIN_PASSWORD` exclusiva do ambiente Preview e vinculada a esta branch. Ela não substitui a credencial do ambiente Production.
