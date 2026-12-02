@@ -37,3 +37,14 @@ export const CREATORS = [
   "Wisecrack", "Veritasium", "Kurzgesagt", "LEMMiNO", "Technology Connections",
   "Jeff Nippard", "KEXP", "Tiny Desk", "Adam Neely", "Drumeo", "James Hoffmann", "Kenji López-Alt"
 ];
+
+export const CULTURAL_SPACES = [
+  "Casa de Cultura Mario Quintana", "Grão Oficina Analógica e Digital",
+  "Cinemateca Capitólio", "Fundação Iberê Camargo", "Instituto Ling",
+  "MARGS", "MAC RS", "Fundação Vera Chaves Barcellos", "Goethe-Institut",
+  "Fundação Ecarta", "Espaço 373", "Ocre Galeria", "Galpão Floresta",
+  "Pinacoteca Barão de Santo Ângelo", "Galeria Fabico", "Rádio Agulha",
+  "Sgt. Peppers", "Ocidente"
+] as const;
+
+export const INDEPENDENT_BRANDS = ["Casa Musgo", "Marges", "Viga Shoes", "Carnan"] as const;

@@ -29,8 +29,13 @@ async function collectStep(userId:string):Promise<Candidate[]>{
  "use step";
  const db=createAdminClient();
  const {data:pref}=await db.from("atrito_v2_preferences").select("config_json").eq("user_id",userId).order("version",{ascending:false}).limit(1).maybeSingle();
- const disabled=new Set<string>((pref?.config_json as any)?.disabled_sources??[]);
- const activeSources=SOURCES.filter(source=>!disabled.has(source.name));
+ const config=(pref?.config_json??{}) as any;
+ const disabled=new Set<string>(config.disabled_sources??[]);
+ const custom=Array.isArray(config.custom_sources)?config.custom_sources.flatMap((source:any)=>{
+  if(typeof source?.name!=="string"||typeof source?.url!=="string")return[];
+  try{const url=new URL(source.url);if(url.protocol!=="https:"||url.username||url.password)return[];return [{name:source.name,url:url.toString(),region:source.region as Region,kind:source.kind as Candidate["kind"]}];}catch{return[];}
+ }):[];
+ const activeSources=[...SOURCES,...custom].filter(source=>!disabled.has(source.name));
  const results=await Promise.all(activeSources.map(async source=>{
   try{
    const response=await fetch(source.url,{headers:{accept:"application/rss+xml, application/atom+xml, application/xml"},signal:AbortSignal.timeout(10000),redirect:"follow"});
@@ -64,6 +69,7 @@ async function researchStep(userId:string,issueDate:string,candidates:Candidate[
  const config=(pref?.config_json??{}) as any;
  const profile=String(config.interest_profile||process.env.ATRI_TO_EDITORIAL_PROFILE||"").slice(0,12000);
  const creators=Array.isArray(config.creators)?config.creators.filter((x:any)=>typeof x==="string").slice(0,100):CREATORS;
+ const culturalSpaces=Array.isArray(config.cultural_spaces)?config.cultural_spaces.filter((x:any)=>typeof x==="string").slice(0,100):CULTURAL_SPACES;
  const excludedTopics=Array.isArray(config.excluded_topics)?config.excluded_topics.filter((x:any)=>typeof x==="string").slice(0,100):[];
  const {data:feedback}=await db.from("atrito_v2_article_feedback").select("rating,article:atrito_v2_articles(title,source_name)").eq("user_id",userId).order("created_at",{ascending:false}).limit(40);
  const feedbackNotes=(feedback??[]).flatMap((row:any)=>{const article=Array.isArray(row.article)?row.article[0]:row.article;return article?[{rating:row.rating,title:article.title,source:article.source_name}]:[];});
@@ -81,6 +87,7 @@ async function researchStep(userId:string,issueDate:string,candidates:Candidate[
  "Notícias devem ter até 48h, ensaios preferencialmente até 72h, artigos e vídeos até 7 dias. Ensaios fallback=true só podem ser usados se não houver ensaio recente e nunca devem ser apresentados como recentes. Não usar data futura, itens repetidos ou sem fonte e URL direta.",
  "Descobertas fora dos candidatos só entram com URL direta presente em citação web e data de publicação explícita.",
  "Agenda cultural POA/RS para os próximos 7 dias, somente eventos de confiança alta com página oficial citada, data e local claros. Não inclua compromissos pessoais.",
+ "Espaços e instituições para verificar, sem inventar programação: "+culturalSpaces.join(", "),
  "Sem evidência suficiente, retorne menos itens, sem inventar fonte, URL, data, horário, preço, local ou programação.",
  "Snapshot público de eventos culturais (pode estar vazio): "+cultural,
  "Candidatos RSS: "+JSON.stringify(candidates)
