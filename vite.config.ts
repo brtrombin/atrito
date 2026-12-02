@@ -29,6 +29,5 @@ export default defineConfig({
   },
   nitro: {
     serverDir: './server',
-    modules: ['@workflow/nitro'],
   },
 });
