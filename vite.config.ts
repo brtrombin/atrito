@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { nitro } from 'nitro/vite';
+import { workflow } from 'workflow/vite';
 
 function radarCalendarAsset(): Plugin {
   return {
@@ -18,7 +19,7 @@ function radarCalendarAsset(): Plugin {
 // Nitro supplies the Vercel server runtime and registers Workflow's queue consumer.
 // Keep its route scan in ./server so it does not overlap Vercel's root api/ functions.
 export default defineConfig({
-  plugins: [react(), nitro(), radarCalendarAsset()],
+  plugins: [react(), nitro(), workflow({ dirs: ['./workflows'] }), radarCalendarAsset()],
   envPrefix: [],
   define: {
     'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(process.env.VITE_SUPABASE_URL ?? ''),
