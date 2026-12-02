@@ -1,0 +1,291 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Claudia//Radar POA//PT
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Radar POA
+X-WR-TIMEZONE:America/Sao_Paulo
+BEGIN:VTIMEZONE
+TZID:America/Sao_Paulo
+BEGIN:STANDARD
+DTSTART:19700101T000000
+TZOFFSETFROM:-0300
+TZOFFSETTO:-0300
+TZNAME:-03
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:radarpoa-20261202-63af166e-f64b-5ebe-a934-d4682150dbe3@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261202T193000
+DTEND;TZID=America/Sao_Paulo:20261202T213000
+SUMMARY:Mostra SOMOS: abertura com Flores de 70 + conversa
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Grátis. Doc sobre a 1ª boate gay de POA (anos 70) + Não é
+  o Homossexual que é Perverso... e conversa. Por que pra ti: história 
+ política. Confiança Alta.\nFonte: https://sul21.com.br/noticias/cultur
+ a/2026/11/cinemateca-capitolio-celebra-os-25-anos-da-somos-com-mostra-de
+ -cinema/
+URL:https://sul21.com.br/noticias/cultura/2026/11/cinemateca-capitolio-ce
+ lebra-os-25-anos-da-somos-com-mostra-de-cinema/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261202-b92d730f-7d4e-5050-9f1a-9ad3197b00d7@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261202T200000
+DTEND;TZID=America/Sao_Paulo:20261202T213000
+SUMMARY:Brenda Billmann: As Linhas que Teci
+LOCATION:Teatro de Câmara Túlio Piva\, Porto Alegre
+DESCRIPTION:MPB nova. Ingressos Sympla/Bileto. Confiança Alta.\nFonte: h
+ ttps://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dezembr
+ o/
+URL:https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dez
+ embro/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261202-d572caed-e395-5e02-b7d8-152cc7cec484@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261202T210000
+DTEND;TZID=America/Sao_Paulo:20261202T223000
+SUMMARY:Dionísio Souza lança Claridade Mediana
+LOCATION:Espaço 373\, Porto Alegre
+DESCRIPTION:Música independente. Ingressos Tri. Confiança Alta.\nFonte:
+  https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dezem
+ bro/
+URL:https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dez
+ embro/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261203-fca10f3f-a5a3-5aeb-9d5d-d496102f576a@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261203T190000
+DTEND;TZID=America/Sao_Paulo:20261203T210000
+SUMMARY:⭐ Caminhos Perigosos (Scorsese)\, sessão comentada
+LOCATION:Sala Redenção\, Rua Eng. Luiz Englert\, 333\, Porto Alegre
+DESCRIPTION:Clube de Cinema\, comentário de Ticiano Osório. Entrada fra
+ nca. Confiança Alta.\nFonte: https://www.jornaldocomercio.com/cultura/2
+ 026/12/1272165-classico-de-martin-scorsese-encerra-programacao-de-2026-d
+ o-clube-de-cinema-de-porto-alegre.html
+URL:https://www.jornaldocomercio.com/cultura/2026/12/1272165-classico-de-
+ martin-scorsese-encerra-programacao-de-2026-do-clube-de-cinema-de-porto-
+ alegre.html
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261203-95fc607d-3321-5fff-a244-dc4d328400e7@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261203T190000
+DTEND;TZID=America/Sao_Paulo:20261203T203000
+SUMMARY:Música e literatura no Memorial: Katia Suman e Juarez Fonseca
+LOCATION:Memorial do MP-RS\, Porto Alegre
+DESCRIPTION:Grátis. Confiança Alta.\nFonte: https://www.matinal.org/a-s
+ emana-na-cultura-30-de-novembro-a-6-de-dezembro/
+URL:https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dez
+ embro/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261203-bd43860f-6a5c-5ce9-ac70-c69d9af46c16@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261203T193000
+DTEND;TZID=America/Sao_Paulo:20261203T210000
+SUMMARY:Audição comentada: Lança Perfume (Rita Lee) com Edu Martins Gr
+ upo
+LOCATION:Instituto Ling\, Porto Alegre
+DESCRIPTION:Vinil e música ao vivo. Ingressos Sympla. Confiança Alta.\n
+ Fonte: https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de
+ -dezembro/
+URL:https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dez
+ embro/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261203-1b6423f0-447e-5c59-81a1-b843a4ddf1a7@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261203T200000
+DTEND;TZID=America/Sao_Paulo:20261203T213000
+SUMMARY:Museu Ópera Show (palhaçaria)
+LOCATION:Teatro Carlos Carvalho\, Casa de Cultura Mario Quintana\, Rua do
+ s Andradas\, 736
+DESCRIPTION:Humor. Também sex 4 e sáb 5/12 às 20h. Ingressos Sympla. C
+ onfiança Alta.\nFonte: https://cultura.rs.gov.br/espetaculo-de-palhacar
+ ia-museu-opera-show-estreia-na-ccmq
+URL:https://cultura.rs.gov.br/espetaculo-de-palhacaria-museu-opera-show-e
+ streia-na-ccmq
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261203-15012724-167e-5c02-94d0-4f820ee4ad60@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261203T210000
+DTEND;TZID=America/Sao_Paulo:20261203T223000
+SUMMARY:CRÊ TINAS 10 anos (música\, teatro e humor)
+LOCATION:Espaço 373\, Porto Alegre
+DESCRIPTION:Ingressos Tri. Confiança Alta.\nFonte: https://www.matinal.o
+ rg/a-semana-na-cultura-30-de-novembro-a-6-de-dezembro/
+URL:https://www.matinal.org/a-semana-na-cultura-30-de-novembro-a-6-de-dez
+ embro/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261204-d218ad64-8b4e-5002-956e-428f9579a35d@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261204T190000
+DTEND;TZID=America/Sao_Paulo:20261204T203000
+SUMMARY:Mostra SOMOS: Buddies (1985)\, inédito no Brasil
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Grátis. Primeiro longa de ficção sobre a aids. Confiança 
+ Alta.\nFonte: https://sul21.com.br/noticias/cultura/2026/11/cinemateca-c
+ apitolio-celebra-os-25-anos-da-somos-com-mostra-de-cinema/
+URL:https://sul21.com.br/noticias/cultura/2026/11/cinemateca-capitolio-ce
+ lebra-os-25-anos-da-somos-com-mostra-de-cinema/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261204-8c90ef34-3b99-513d-a9fe-0857d3fb7006@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261204T190000
+DTEND;TZID=America/Sao_Paulo:20261204T203000
+SUMMARY:Álvaro RosaCosta: Da Cena à Canção
+LOCATION:Teatro Glênio Peres\, Porto Alegre
+DESCRIPTION:Grátis. Também sáb 5/12 às 19h. Confiança Alta.\nFonte: 
+ https://www.jornaldocomercio.com/cultura/2026/12/1272215-alvaro-rosacost
+ a-estreia-show-autoral-da-cena-a-cancao-no-teatro-glenio-peres.html
+URL:https://www.jornaldocomercio.com/cultura/2026/12/1272215-alvaro-rosac
+ osta-estreia-show-autoral-da-cena-a-cancao-no-teatro-glenio-peres.html
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261204-a816ae7e-f6c6-5cfb-ac55-94990ac65b5e@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;VALUE=DATE:20261204
+DTEND;VALUE=DATE:20261205
+TRANSP:TRANSPARENT
+SUMMARY:Mulheres na Roda de Samba (Espaço 512)
+LOCATION:Espaço Cultural 512\, Rua João Alfredo\, 512\, Porto Alegre
+DESCRIPTION:1º Encontro Estadual\, com Dorina. Horário no link da bio d
+ o @espacocultural512. Confiança Média.\nFonte: https://www.instagram.c
+ om/espacocultural512/p/DgbG-_1kbaO/
+URL:https://www.instagram.com/espacocultural512/p/DgbG-_1kbaO/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261205-46a636f2-b69a-5f2d-85c1-121056bbe7bc@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261205T080000
+DTEND;TZID=America/Sao_Paulo:20261205T120000
+SUMMARY:⭐ Brechó da Paróquia da Piedade (último dia)
+LOCATION:Salão paroquial\, Rua Cabral\, 546\, Rio Branco\, Porto Alegre
+DESCRIPTION:Garimpo. De ter a sex abriu das 14h às 17h. Confiança Alta.
+ \nFonte: https://alianca.fm.br/2026/12/02/brecho-paroquia-nossa-senhora-
+ da-piedade-porto-alegre/
+URL:https://alianca.fm.br/2026/12/02/brecho-paroquia-nossa-senhora-da-pie
+ dade-porto-alegre/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261205-c07bd46d-7c99-554c-86b7-939843f57699@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;VALUE=DATE:20261205
+DTEND;VALUE=DATE:20261206
+TRANSP:TRANSPARENT
+SUMMARY:Feira Mosaico: design autoral
+LOCATION:Praça do Multipalco Eva Sopher\, Porto Alegre
+DESCRIPTION:Última edição do ano. Horário a confirmar. Confiança Mé
+ dia.\nFonte: https://www.jornaldocomercio.com/cultura/2026/10/1268574-fe
+ ira-mosaico-reune-moda-design-e-gastronomia-na-praca-do-multipalco-eva-s
+ opher.html
+URL:https://www.jornaldocomercio.com/cultura/2026/10/1268574-feira-mosaic
+ o-reune-moda-design-e-gastronomia-na-praca-do-multipalco-eva-sopher.html
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261205-a2fb99c9-e5bf-5c16-a469-428c050b9323@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;VALUE=DATE:20261205
+DTEND;VALUE=DATE:20261206
+TRANSP:TRANSPARENT
+SUMMARY:Feira de Natal + show da Oficina de Choro (Instituto Ling)
+LOCATION:Instituto Ling\, Porto Alegre
+DESCRIPTION:Grátis. Horário a confirmar. Confiança Média.\nFonte: htt
+ ps://sul21.com.br/noticias/cultura/2026/11/cinemateca-capitolio-celebra-
+ os-25-anos-da-somos-com-mostra-de-cinema/
+URL:https://sul21.com.br/noticias/cultura/2026/11/cinemateca-capitolio-ce
+ lebra-os-25-anos-da-somos-com-mostra-de-cinema/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261205-51c11af9-fa1f-55c1-b000-1ce54f26fb77@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261205T083000
+DTEND;TZID=America/Sao_Paulo:20261205T190000
+SUMMARY:Feira de Economia Solidária (último dia)
+LOCATION:Largo Glênio Peres\, Centro\, Porto Alegre
+DESCRIPTION:80+ bancas de artesanato. Confiança Alta.\nFonte: https://ww
+ w.brasildefato.com.br/2026/11/26/chisme-festival-cinema-negro-em-acao-e-
+ noite-dos-museus-marcam-a-virada-do-mes-no-rio-grande-do-sul/
+URL:https://www.brasildefato.com.br/2026/11/26/chisme-festival-cinema-neg
+ ro-em-acao-e-noite-dos-museus-marcam-a-virada-do-mes-no-rio-grande-do-su
+ l/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261205-3955ba64-eeab-5b69-b4c4-8d482ba2f22f@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261205T183000
+DTEND;TZID=America/Sao_Paulo:20261205T203000
+SUMMARY:⭐ Mostra SOMOS: Breve História da Imprensa LGBT+ + debate com 
+ Lufe Steffen
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Grátis. Confiança Alta.\nFonte: https://sul21.com.br/notici
+ as/cultura/2026/11/cinemateca-capitolio-celebra-os-25-anos-da-somos-com-
+ mostra-de-cinema/
+URL:https://sul21.com.br/noticias/cultura/2026/11/cinemateca-capitolio-ce
+ lebra-os-25-anos-da-somos-com-mostra-de-cinema/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261205-a0573e5e-a176-5e63-804c-ca60533d48c7@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;VALUE=DATE:20261205
+DTEND;VALUE=DATE:20261206
+TRANSP:TRANSPARENT
+SUMMARY:Pau Brasil lança ¡Estamos de Volta (Espaço 512)
+LOCATION:Espaço Cultural 512\, Rua João Alfredo\, 512\, Porto Alegre
+DESCRIPTION:Horário no link da bio do @espacocultural512. Confiança Mé
+ dia.\nFonte: https://www.instagram.com/espacocultural512/p/DgbG-_1kbaO/
+URL:https://www.instagram.com/espacocultural512/p/DgbG-_1kbaO/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261206-087d662c-5391-54ae-a1e5-c2cde9beec0f@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261206T170000
+DTEND;TZID=America/Sao_Paulo:20261206T190000
+SUMMARY:Mostra SOMOS: Darcy Faz 100 Anos\, com o diretor
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Grátis. Confiança Alta.\nFonte: https://sul21.com.br/notici
+ as/cultura/2026/11/cinemateca-capitolio-celebra-os-25-anos-da-somos-com-
+ mostra-de-cinema/
+URL:https://sul21.com.br/noticias/cultura/2026/11/cinemateca-capitolio-ce
+ lebra-os-25-anos-da-somos-com-mostra-de-cinema/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261206-e4d80269-000f-5b1d-a8f4-e765f9632c58@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261206T193000
+DTEND;TZID=America/Sao_Paulo:20261206T210000
+SUMMARY:Iecine 40 anos: curtas gaúchos (último dia)
+LOCATION:Cinemateca Paulo Amorim\, CCMQ\, Rua dos Andradas\, 736\, Porto 
+ Alegre
+DESCRIPTION:Grátis\, com conversa com diretores. Confiança Alta.\nFonte
+ : https://www.brasildefato.com.br/2026/11/26/chisme-festival-cinema-negr
+ o-em-acao-e-noite-dos-museus-marcam-a-virada-do-mes-no-rio-grande-do-sul
+ /
+URL:https://www.brasildefato.com.br/2026/11/26/chisme-festival-cinema-neg
+ ro-em-acao-e-noite-dos-museus-marcam-a-virada-do-mes-no-rio-grande-do-su
+ l/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261212-4398b54b-c315-5552-81b0-892b6f7b559a@claudia
+DTSTAMP:20261202T221239Z
+DTSTART;TZID=America/Sao_Paulo:20261212T110000
+DTEND;TZID=America/Sao_Paulo:20261212T200000
+SUMMARY:Garimpa Porto Alegre\, 5ª edição
+LOCATION:Vila Flores\, Rua São Carlos\, 753\, Porto Alegre
+DESCRIPTION:Feira de brechó e marcas independentes. Grátis. Confiança 
+ Alta.\nFonte: https://www.instagram.com/garimpaportoalegre/p/DgaPGmPhZ5Y
+ /
+URL:https://www.instagram.com/garimpaportoalegre/p/DgaPGmPhZ5Y/
+END:VEVENT
+END:VCALENDAR
