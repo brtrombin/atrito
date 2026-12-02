@@ -4,7 +4,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { SOURCES, CREATORS } from "@/lib/editorial";
 import { canonicalUrl, inWindow, wordCount } from "@/lib/normalize";
 
-type Candidate={title:string;url:string;source_name:string;published_at:string;region:string;kind:"news"|"essay"|"article";excerpt:string};
+type Region="rs"|"brazil"|"latin_america"|"world";
+type Candidate={title:string;url:string;source_name:string;published_at:string;region:Region;kind:"news"|"essay"|"article";excerpt:string};
 type ResultArticle={title:string;original_title:string;url:string;source_name:string;published_at:string;region:"rs"|"brazil"|"latin_america"|"world";kind:"news"|"essay"|"article"|"video";section_key:"rs"|"brazil"|"world"|"essays"|"discoveries";summary:string;why_relevant:string};
 type ResultEvent={title:string;starts_on:string;ends_on:string;starts_at:string;venue:string;address:string;category:string;price_text:string;description:string;url:string;source_name:string;confidence:"high"|"medium"|"unconfirmed"};
 type Research={intro:string;section_editorials:Record<string,string>;articles:ResultArticle[];events:ResultEvent[];evidence:Array<{url:string;title:string}>};
