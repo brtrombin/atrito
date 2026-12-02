@@ -404,7 +404,7 @@ export default function App() {
       </section>}
 
       {edition && <section className="agenda-board" aria-label="Agenda pessoal e cultural">
-        <div className="agenda-title"><CalendarDays size={19} /><h2>Hoje &amp; no radar</h2><span>AGENDA</span></div>
+        <div className="agenda-title"><CalendarDays size={19} /><h2>Hoje &amp; no radar</h2><a className="agenda-subscribe" href="/radar-poa.ics">ASSINAR CALENDÁRIO <ArrowUpRight size={12} /></a></div>
         <div className="agenda-columns">
           <section className="agenda-column personal-column">
             <p className="agenda-kicker">SUA AGENDA</p>
