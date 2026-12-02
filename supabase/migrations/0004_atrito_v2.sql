@@ -58,7 +58,7 @@ grant insert,update,delete on public.atrito_v2_article_reads to authenticated;
 grant insert,delete on public.atrito_v2_saved_articles to authenticated;
 grant insert,update,delete on public.atrito_v2_article_feedback to authenticated;
 create or replace function public.atrito_v2_begin_workflow(p_user_id uuid,p_issue_date date) returns boolean
-language plpgsql security definer set search_path=public,pg_temp as $
+language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_status text;v_started timestamptz;
 begin
  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_issue_date::text,0));
@@ -71,7 +71,7 @@ begin
  on conflict(user_id,issue_date) do update set status='running',current_step='collecting',
  attempts=atrito_v2_workflow_runs.attempts+1,started_at=now(),finished_at=null,error_message=null;
  return true;
-end $;
+end $$;
 revoke all on function public.atrito_v2_begin_workflow(uuid,date) from public,anon,authenticated;
 grant execute on function public.atrito_v2_begin_workflow(uuid,date) to service_role;
 
