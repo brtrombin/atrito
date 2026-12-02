@@ -183,81 +183,149 @@ async function publishStep(userId:string,issueDate:string,candidates:Candidate[]
 }
 async function syncPersonalAgendaStep(userId:string,issueDate:string){
  "use step";
- // Agenda privada: sincronizada isoladamente. Conteúdo nunca é enviado à pesquisa nem ao RSS.
+ // Agenda privada, processada isoladamente e nunca enviada à pesquisa ou ao RSS.
  const records:Array<{source_key:string;title:string;event_date:string;starts_at:string|null;ends_at:string|null;location:string|null;source:string}>=[];
- const raw=process.env.ATRI_TO_EVENT_RADAR_MD||"";
  const toTimestamp=(date:string,value:unknown)=>{
   if(typeof value!=="string"||!value.trim())return null;
   const text=value.trim();
-  const local=text.match(/^(\\d{2}):(\\d{2})(?::(\\d{2}))?$/);
-  if(local){const parsed=new Date(date+"T"+local[1]+":"+local[2]+":"+(local[3]||"00")+"-03:00");return Number.isNaN(parsed.getTime())?null:parsed.toISOString();}
+  const local=text.match(/^(\d{2}):(\d{2})(?::(\d{2}))?$/);
+  if(local){
+   const parsed=new Date(date+"T"+local[1]+":"+local[2]+":"+(local[3]||"00")+"-03:00");
+   return Number.isNaN(parsed.getTime())?null:parsed.toISOString();
+  }
   const parsed=new Date(text);
   return Number.isNaN(parsed.getTime())?null:parsed.toISOString();
  };
+
+ const raw=process.env.ATRI_TO_EVENT_RADAR_MD||"";
  if(raw.trim()){
-  try{
-   let parsed:any;
-   try{parsed=JSON.parse(raw);}catch{parsed=null;}
-   const jsonEvents=Array.isArray(parsed)?parsed:Array.isArray(parsed?.events)?parsed.events:[];
-   for(const item of jsonEvents.slice(0,500)){
-    if(typeof item?.title!=="string"||typeof (item.event_date||item.date)!=="string")continue;
-    const date=String(item.event_date||item.date).slice(0,10);
-    if(!isValidIsoDate(date))continue;
-    records.push({source_key:"md:"+String(item.id||item.title+date),title:item.title.slice(0,240),event_date:date,starts_at:toTimestamp(date,item.starts_at??item.time),ends_at:toTimestamp(date,item.ends_at),location:typeof item.location==="string"?item.location.slice(0,300):null,source:"private_markdown"});
+  let parsed:any=null;
+  try{parsed=JSON.parse(raw);}catch{/* Markdown is parsed below. */}
+  const jsonEvents=Array.isArray(parsed)?parsed:Array.isArray(parsed?.events)?parsed.events:[];
+  for(const item of jsonEvents.slice(0,500)){
+   if(typeof item?.title!=="string"||typeof (item.event_date||item.date)!=="string")continue;
+   const date=String(item.event_date||item.date).slice(0,10);
+   if(!isValidIsoDate(date))continue;
+   records.push({
+    source_key:"md:"+String(item.id||item.title+date),
+    title:item.title.slice(0,240),
+    event_date:date,
+    starts_at:toTimestamp(date,item.starts_at??item.time),
+    ends_at:toTimestamp(date,item.ends_at),
+    location:typeof item.location==="string"?item.location.slice(0,300):null,
+    source:"private_markdown"
+   });
   }
+
   if(!jsonEvents.length){
-   for(const line of raw.split(/\\r?\\n/).slice(0,2000)){
-    const clean=line.trim().replace(/^\\|/,"").replace(/\\|$/,"").replace(/^[-*]\\s*/,"").replace(/^\\*\\*/,"");
-    const columns=clean.split("|").map(part=>part.trim()).filter(Boolean);
-    const dateMatch=clean.match(/(\\d{4}-\\d{2}-\\d{2})/);
-    if(!dateMatch)continue;
-    const date=dateMatch[1];if(!isValidIsoDate(date))continue;
-    const timeMatch=clean.match(/(?:^|\\s)(\\d{2}:\\d{2}(?::\\d{2})?)(?:\\s|$)/);
-    const title=columns.length>1?columns.find(part=>!part.includes(date)&&!/^\\d{2}:\\d{2}/.test(part)):clean.replace(date,"").replace(/[|–—:-]/g," ").trim();
-    if(!title||title.length<2)continue;
-    const location=columns.length>2?columns.find(part=>part!==title&&part!==date&&!/^\\d{2}:\\d{2}/.test(part))??null:null;
-    records.push({source_key:"md:"+date+":"+title.toLowerCase().slice(0,100),title:title.slice(0,240),event_date:date,starts_at:toTimestamp(date,timeMatch?.[1]),ends_at:null,location:location?.slice(0,300)??null,source:"private_markdown"});
+   for(const line of raw.split(/\r?\n/).slice(0,2000)){
+    const clean=line.trim();
+    if(!clean||/^(\|?\s*:?-{3,})/.test(clean))continue;
+    let date="",time="",title="",location:string|null=null;
+    if(clean.includes("|")){
+     const columns=clean.replace(/^\|/,"").replace(/\|$/,"").split("|").map(part=>part.trim()).filter(Boolean);
+     const dateIndex=columns.findIndex(part=>/^\d{4}-\d{2}-\d{2}$/.test(part));
+     if(dateIndex<0)continue;
+     date=columns[dateIndex];
+     const after=columns.slice(dateIndex+1);
+     const timeIndex=after.findIndex(part=>/^\d{2}:\d{2}(?::\d{2})?$/.test(part));
+     if(timeIndex>=0)time=after[timeIndex];
+     const remaining=after.filter(part=>part!==time);
+     title=remaining[0]||"";
+     location=remaining[1]||null;
+    }else{
+     const dateMatch=clean.match(/(\d{4}-\d{2}-\d{2})/);
+     if(!dateMatch)continue;
+     date=dateMatch[1];
+     const timeMatch=clean.match(/(?:^|\s)(\d{2}:\d{2}(?::\d{2})?)(?:\s|$)/);
+     time=timeMatch?.[1]||"";
+     title=clean.replace(/^[-*]\s*/,"").replace(/^\*\*/,"").replace(date,"").replace(time,"").replace(/\*\*/g,"").replace(/^[\s|:–—-]+|[\s|]+$/g,"").trim();
+    }
+    if(!isValidIsoDate(date)||title.length<2)continue;
+    records.push({
+     source_key:"md:"+date+":"+title.toLowerCase().slice(0,100),
+     title:title.slice(0,240),
+     event_date:date,
+     starts_at:toTimestamp(date,time),
+     ends_at:null,
+     location:location?.slice(0,300)??null,
+     source:"private_markdown"
+    });
    }
   }
  }
+
  const icsUrl=process.env.ATRI_TO_ICAL_URL||"";
  if(icsUrl){
   try{
    const url=new URL(icsUrl);
    const approvedHost=(host:string)=>host==="icloud.com"||host.endsWith(".icloud.com")||host==="google.com"||host.endsWith(".google.com");
-   const allowed=url.protocol==="https:"&&approvedHost(url.hostname.toLowerCase());
-   if(allowed){
+   if(url.protocol==="https:"&&approvedHost(url.hostname.toLowerCase())){
     const upstream=await safeFetchText(url.toString(),{maxBytes:2_000_000,timeoutMs:12_000,maxRedirects:3,accept:"text/calendar"});
     if(approvedHost(new URL(upstream.finalUrl).hostname.toLowerCase())){
-     const text=upstream.text;
-     if(text.length<=2_000_000){
-      const lines=text.replace(/\\r?\\n[ \\t]/g,"").split(/\\r?\\n/);
-      let event:any=null;
-      for(const line of lines){
-       if(line==="BEGIN:VEVENT"){event={};continue;}
-       if(line==="END:VEVENT"&&event){
-        const summary=String(event.SUMMARY||"").replace(/\\n/g," ").replace(/\\,/g,",").replace(/\\;/g,";");
-        const start=String(event.DTSTART||"");
-        const end=String(event.DTEND||"");
-        const dateMatch=start.match(/(\\d{4})(\\d{2})(\\d{2})/);
-        if(summary&&dateMatch){
-         const date=dateMatch[1]+"-"+dateMatch[2]+"-"+dateMatch[3];
-         const parseIcsDate=(value:string)=>{const match=value.match(/(\\d{4})(\\d{2})(\\d{2})(?:T(\\d{2})(\\d{2})(\\d{2})?(Z)?)?/);if(!match)return null;const day=match[1]+"-"+match[2]+"-"+match[3];if(!match[4])return null;const stamp=day+"T"+match[4]+":"+match[5]+":"+(match[6]||"00")+(match[7]?"Z":"-03:00");const parsedDate=new Date(stamp);return Number.isNaN(parsedDate.getTime())?null:parsedDate.toISOString();};
-         const starts_at=parseIcsDate(start),ends_at=parseIcsDate(end);
-         records.push({source_key:"ics:"+String(event.UID||summary+date),title:summary.slice(0,240),event_date:date,starts_at,ends_at,location:typeof event.LOCATION==="string"?event.LOCATION.replace(/\\,/g,",").slice(0,300):null,source:"ical"});
-        }
-        event=null;continue;
+     const lines=upstream.text.replace(/\r?\n[ \t]/g,"").split(/\r?\n/);
+     let event:any=null;
+     for(const line of lines){
+      if(line==="BEGIN:VEVENT"){event={};continue;}
+      if(line==="END:VEVENT"&&event){
+       const unescape=(value:string)=>value.replace(/\\n/gi," ").replace(/\\,/g,",").replace(/\\;/g,";").replace(/\\\\/g,"\\");
+       const summary=unescape(String(event.SUMMARY||""));
+       const start=String(event.DTSTART||"");
+       const end=String(event.DTEND||"");
+       const dateMatch=start.match(/^(\d{4})(\d{2})(\d{2})/);
+       if(summary&&dateMatch){
+        const date=dateMatch[1]+"-"+dateMatch[2]+"-"+dateMatch[3];
+        const parseIcsDate=(value:string,tzid:string|null)=>{
+         const match=value.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})?(Z)?)?$/);
+         if(!match||!isValidIsoDate(match[1]+"-"+match[2]+"-"+match[3])||!match[4])return null;
+         const day=match[1]+"-"+match[2]+"-"+match[3];
+         const time=match[4]+":"+match[5]+":"+(match[6]||"00");
+         if(match[7])return new Date(day+"T"+time+"Z").toISOString();
+         const zone=tzid||"America/Sao_Paulo";
+         try{
+          const [year,month,datePart,hour,minute,second]=[+match[1],+match[2],+match[3],+match[4],+match[5],+(match[6]||"00")];
+          const localAsUtc=Date.UTC(year,month-1,datePart,hour,minute,second);
+          const parts=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(new Date(localAsUtc));
+          const value=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+          const representedAsUtc=Date.UTC(+value.year,+value.month-1,+value.day,+value.hour,+value.minute,+value.second);
+          const timestamp=localAsUtc-(representedAsUtc-localAsUtc);
+          const parsedDate=new Date(timestamp);
+          const check=new Intl.DateTimeFormat("en-CA",{timeZone:zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).format(parsedDate);
+          return check.includes(day)&&check.includes(match[4]+":"+match[5])?parsedDate.toISOString():null;
+         }catch{return null;}
+        };
+        records.push({
+         source_key:"ics:"+String(event.UID||summary+date),
+         title:summary.slice(0,240),
+         event_date:date,
+         starts_at:parseIcsDate(start,event.DTSTART_TZID||null),
+         ends_at:parseIcsDate(end,event.DTEND_TZID||event.DTSTART_TZID||null),
+         location:typeof event.LOCATION==="string"?unescape(event.LOCATION).slice(0,300):null,
+         source:"ical"
+        });
        }
-       if(!event)continue;
-       const separator=line.indexOf(":");if(separator<1)continue;
-       const key=line.slice(0,separator).split(";")[0].toUpperCase();
-       if(["SUMMARY","DTSTART","DTEND","UID","LOCATION"].includes(key))event[key]=line.slice(separator+1);
+       event=null;continue;
+      }
+      if(!event)continue;
+      const separator=line.indexOf(":");
+      if(separator<1)continue;
+      const left=line.slice(0,separator),value=line.slice(separator+1);
+      const key=left.split(";")[0].toUpperCase();
+      if(["SUMMARY","DTSTART","DTEND","UID","LOCATION"].includes(key)){
+       event[key]=value;
+       if(key==="DTSTART"||key==="DTEND"){
+        const tzid=left.match(/(?:^|;)TZID=([^;]+)/i)?.[1]||null;
+        if(tzid)event[key+"_TZID"]=tzid;
+       }
       }
      }
     }
    }
-  }catch(error){console.warn("atrito.private_calendar.sync_unavailable",{kind:"ical",message:error instanceof Error?error.message.slice(0,100):"Unavailable"});}
+  }catch(error){
+   console.warn("atrito.private_calendar.sync_unavailable",{kind:"ical",message:error instanceof Error?error.message.slice(0,100):"Unavailable"});
+  }
  }
+
  if(!records.length)return 0;
  const db=createAdminClient();
  const unique=[...new Map(records.map(item=>[item.source_key,item])).values()];
