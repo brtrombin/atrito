@@ -45,6 +45,24 @@ grant insert,update,delete on public.atrito_v2_preferences to authenticated;
 grant insert,update,delete on public.atrito_v2_article_reads to authenticated;
 grant insert,delete on public.atrito_v2_saved_articles to authenticated;
 grant insert,update,delete on public.atrito_v2_article_feedback to authenticated;
+create or replace function public.atrito_v2_begin_workflow(p_user_id uuid,p_issue_date date) returns boolean
+language plpgsql security definer set search_path=public,pg_temp as $
+declare v_status text;v_started timestamptz;
+begin
+ perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_issue_date::text,0));
+ select status into v_status from public.atrito_v2_editions where user_id=p_user_id and issue_date=p_issue_date;
+ if v_status='published' then return false; end if;
+ select status,started_at into v_status,v_started from public.atrito_v2_workflow_runs where user_id=p_user_id and issue_date=p_issue_date;
+ if v_status='running' and v_started>now()-interval '20 minutes' then return false; end if;
+ insert into public.atrito_v2_workflow_runs(user_id,issue_date,status,current_step,attempts,started_at,finished_at,error_message)
+ values(p_user_id,p_issue_date,'running','collecting',1,now(),null,null)
+ on conflict(user_id,issue_date) do update set status='running',current_step='collecting',
+ attempts=atrito_v2_workflow_runs.attempts+1,started_at=now(),finished_at=null,error_message=null;
+ return true;
+end $;
+revoke all on function public.atrito_v2_begin_workflow(uuid,date) from public,anon,authenticated;
+grant execute on function public.atrito_v2_begin_workflow(uuid,date) to service_role;
+
 create or replace function public.atrito_v2_publish_edition(p_user_id uuid,p_issue_date date,p_intro text,p_section_editorials jsonb,p_articles jsonb,p_events jsonb,p_evidence jsonb) returns uuid language plpgsql security definer set search_path=public,pg_temp as $$
 declare v_edition uuid;v_status text;v_article uuid;v_item jsonb;v_event jsonb;v_position integer:=0;
 begin

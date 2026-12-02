@@ -1,11 +1,11 @@
 import Parser from "rss-parser";
-import { FatalError } from "workflow";
+import { FatalError, RetryableError } from "workflow";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { SOURCES, CREATORS } from "@/lib/editorial";
 import { canonicalUrl, inWindow, wordCount } from "@/lib/normalize";
 
 type Region="rs"|"brazil"|"latin_america"|"world";
-type Candidate={title:string;url:string;source_name:string;published_at:string;region:Region;kind:"news"|"essay"|"article";excerpt:string};
+type Candidate={title:string;url:string;source_name:string;published_at:string;region:Region;kind:"news"|"essay"|"article";excerpt:string;fallback?:boolean};
 type ResultArticle={title:string;original_title:string;url:string;source_name:string;published_at:string;region:"rs"|"brazil"|"latin_america"|"world";kind:"news"|"essay"|"article"|"video";section_key:"rs"|"brazil"|"world"|"essays"|"discoveries";summary:string;why_relevant:string};
 type ResultEvent={title:string;starts_on:string;ends_on:string;starts_at:string;venue:string;address:string;category:string;price_text:string;description:string;url:string;source_name:string;confidence:"high"|"medium"|"unconfirmed"};
 type Research={intro:string;section_editorials:Record<string,string>;articles:ResultArticle[];events:ResultEvent[];evidence:Array<{url:string;title:string}>};
@@ -21,44 +21,64 @@ async function ownerStep(){
 async function beginStep(userId:string,issueDate:string){
  "use step";
  const db=createAdminClient();
- const {data:existing}=await db.from("atrito_v2_editions").select("id,status").eq("user_id",userId).eq("issue_date",issueDate).maybeSingle();
- if(existing?.status==="published")return {skip:true};
- const {error}=await db.from("atrito_v2_workflow_runs").upsert({user_id:userId,issue_date:issueDate,status:"running",current_step:"collecting",started_at:new Date().toISOString(),finished_at:null,error_message:null},{onConflict:"user_id,issue_date"});
- if(error)throw error;return {skip:false};
+ const {data,error}=await db.rpc("atrito_v2_begin_workflow",{p_user_id:userId,p_issue_date:issueDate});
+ if(error)throw error;
+ return {skip:data===false};
 }
-async function collectStep():Promise<Candidate[]>{
+async function collectStep(userId:string):Promise<Candidate[]>{
  "use step";
- const results=await Promise.all(SOURCES.map(async source=>{
+ const db=createAdminClient();
+ const {data:pref}=await db.from("atrito_v2_preferences").select("config_json").eq("user_id",userId).order("version",{ascending:false}).limit(1).maybeSingle();
+ const disabled=new Set<string>((pref?.config_json as any)?.disabled_sources??[]);
+ const activeSources=SOURCES.filter(source=>!disabled.has(source.name));
+ const results=await Promise.all(activeSources.map(async source=>{
   try{
    const response=await fetch(source.url,{headers:{accept:"application/rss+xml, application/atom+xml, application/xml"},signal:AbortSignal.timeout(10000),redirect:"follow"});
    if(!response.ok)return[];const xml=await response.text();if(xml.length>4_000_000)return[];
    const feed=await parser.parseString(xml);return(feed.items??[]).slice(0,30).flatMap(item=>{
     const title=String(item.title??"").trim(),url=canonicalUrl(String(item.link??"")),date=item.isoDate||item.pubDate;
-    const published=date?new Date(date).toISOString():"",excerpt=String(item.contentSnippet??item.content??item.summary??"").replace(/\s+/g," ").slice(0,1500);
-    if(!title||!url||!published||!excerpt)return[];
+    const timestamp=date?Date.parse(date):NaN;
+    if(!title||!url||!Number.isFinite(timestamp))return[];
+    const published=new Date(timestamp).toISOString();
+    const excerpt=String(item.contentSnippet??item.content??item.summary??"").replace(/\s+/g," ").slice(0,1500);
+    if(!excerpt)return[];
     const kind=source.kind as Candidate["kind"];
-    if(!inWindow(published,kind==="news"?"news":kind==="essay"?"essay":"article"))return[];
-    return [{title,url,source_name:source.name,published_at:published,region:source.region,kind,excerpt}];
+    const ageHours=(Date.now()-timestamp)/3600000;
+    if(kind==="news"&&ageHours>48)return[];
+    if(kind==="article"&&ageHours>168)return[];
+    if(kind==="essay"&&ageHours>42*24)return[];
+    return [{title,url,source_name:source.name,published_at:published,region:source.region,kind,excerpt,fallback:kind==="essay"&&ageHours>72}];
    });
   }catch(error){console.warn("atrito.feed.failed",{source:source.name,message:error instanceof Error?error.message.slice(0,120):"Unavailable"});return[];}
  }));
- const seen=new Set<string>();return results.flat().filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;}).slice(0,240);
+ const seen=new Set<string>();const unique=results.flat().filter(item=>{if(seen.has(item.url))return false;seen.add(item.url);return true;});
+ const hasFreshEssays=unique.some(item=>item.kind==="essay"&&!item.fallback);
+ return unique.filter(item=>item.kind!=="essay"||!item.fallback||!hasFreshEssays).slice(0,280);
 }
-async function researchStep(issueDate:string,candidates:Candidate[]):Promise<Research>{
+async function researchStep(userId:string,issueDate:string,candidates:Candidate[]):Promise<Research>{
  "use step";
  const key=process.env.PARALLEL_API_KEY?.trim();if(!key)throw new FatalError("Pesquisa editorial sem chave configurada.");
  if(!candidates.length)throw new Error("Nenhum candidato RSS passou pela validação.");
- const profile=(process.env.ATRI_TO_EDITORIAL_PROFILE??"").slice(0,12000);
+ const db=createAdminClient();
+ const {data:pref}=await db.from("atrito_v2_preferences").select("config_json").eq("user_id",userId).order("version",{ascending:false}).limit(1).maybeSingle();
+ const config=(pref?.config_json??{}) as any;
+ const profile=String(config.interest_profile||process.env.ATRI_TO_EDITORIAL_PROFILE||"").slice(0,12000);
+ const creators=Array.isArray(config.creators)?config.creators.filter((x:any)=>typeof x==="string").slice(0,100):CREATORS;
+ const excludedTopics=Array.isArray(config.excluded_topics)?config.excluded_topics.filter((x:any)=>typeof x==="string").slice(0,100):[];
+ const {data:feedback}=await db.from("atrito_v2_article_feedback").select("rating,article:atrito_v2_articles(title,source_name)").eq("user_id",userId).order("created_at",{ascending:false}).limit(40);
+ const feedbackNotes=(feedback??[]).flatMap((row:any)=>{const article=Array.isArray(row.article)?row.article[0]:row.article;return article?[{rating:row.rating,title:article.title,source:article.source_name}]:[];});
  const cultural=(process.env.ATRI_TO_CULTURAL_EVENTS??"").slice(0,9000);
  const prompt=[
  "Você edita a revista independente Atrito. Produza a edição em português brasileiro, com fatos verificáveis, contexto e diversidade.",
  "Data editorial: "+issueDate+". Fuso America/Sao_Paulo.",
  "Mapa editorial privado (usar apenas como preferência, não como biografia): "+profile,
- "Criadores para descoberta de vídeos: "+CREATORS.join(", "),
+ "Criadores para descoberta de vídeos: "+creators.join(", "),
+ "Assuntos a evitar: "+excludedTopics.join(", "),
+ "Sinais editoriais de avaliações anteriores (5 muito relevante, 1 pouco relevante): "+JSON.stringify(feedbackNotes),
  "Seções: Rio Grande do Sul, Brasil, Mundo (inclui América Latina), Ensaios, Artigos & vídeos.",
  "Abertura com 70–100 palavras, sem listar manchetes. Cada seção com itens recebe editorial próprio de 30–50 palavras, sem itens significa string vazia.",
  "Notícias 90–140 palavras em dois parágrafos curtos. Ensaios 20–100 palavras. Artigos e vídeos 30–120 palavras e justificativa editorial.",
- "Notícias devem ter até 48h, ensaios até 72h, artigos e vídeos até 7 dias. Não usar data futura, nem itens repetidos, sem fonte ou sem URL direta.",
+ "Notícias devem ter até 48h, ensaios preferencialmente até 72h, artigos e vídeos até 7 dias. Ensaios fallback=true só podem ser usados se não houver ensaio recente e nunca devem ser apresentados como recentes. Não usar data futura, itens repetidos ou sem fonte e URL direta.",
  "Descobertas fora dos candidatos só entram com URL direta presente em citação web e data de publicação explícita.",
  "Agenda cultural POA/RS para os próximos 7 dias, somente eventos de confiança alta com página oficial citada, data e local claros. Não inclua compromissos pessoais.",
  "Sem evidência suficiente, retorne menos itens, sem inventar fonte, URL, data, horário, preço, local ou programação.",
@@ -84,7 +104,7 @@ async function researchStep(issueDate:string,candidates:Candidate[]):Promise<Res
  const response=await fetch("https://api.parallel.ai/v1/responses",{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+key},
   body:JSON.stringify({model:"parallel",reasoning:{effort:"medium"},tools:[{type:"web_search"}],text:{format:{type:"json_schema",name:"atrito_daily",strict:true,schema}},input:prompt}),
   signal:AbortSignal.timeout(150000)});
- if(!response.ok)throw new Error("Parallel retornou "+response.status+": "+(await response.text()).slice(0,200));
+ if(!response.ok){const detail=(await response.text()).slice(0,200);if(response.status===429||response.status>=500){const retry=Number(response.headers.get("retry-after")??"60");throw new RetryableError("Parallel temporariamente indisponível ("+response.status+"): "+detail,{retryAfter:Number.isFinite(retry)&&retry>0?retry*1000:60000});}throw new FatalError("Parallel rejeitou a pesquisa ("+response.status+"): "+detail);}
  const payload=await response.json() as any;const parts=(payload.output??[]).flatMap((item:any)=>item.type==="message"?item.content??[]:[]);
  const raw=payload.output_text||parts.find((part:any)=>part.type==="output_text")?.text;if(!raw)throw new Error("Pesquisa vazia.");
  const parsed=JSON.parse(raw);const evidence=parts.flatMap((part:any)=>part.annotations??[]).filter((a:any)=>a.type==="url_citation"&&typeof a.url==="string").flatMap((a:any)=>{const url=canonicalUrl(a.url);return url?[{url,title:a.title||new URL(url).hostname}]:[];});
@@ -93,10 +113,14 @@ async function researchStep(issueDate:string,candidates:Candidate[]):Promise<Res
 async function publishStep(userId:string,issueDate:string,candidates:Candidate[],result:Research){
  "use step";
  const now=Date.now(),byUrl=new Map(candidates.map(item=>[item.url,item])),evidence=new Map(result.evidence.map(item=>[item.url,item]));
+ const hasFreshEssays=candidates.some(item=>item.kind==="essay"&&!item.fallback);
  const articles:ResultArticle[]=(result.articles??[]).flatMap((item:ResultArticle)=>{
   const url=canonicalUrl(item.url);if(!url)return[];
   const candidate=byUrl.get(url),proof=evidence.get(url);if(!candidate&&!proof)return[];
-  const kind=item.kind,published=candidate?.published_at||item.published_at;if(!published||!inWindow(published,kind,now))return[];
+  const kind=item.kind,published=candidate?.published_at||item.published_at;
+  if(!published)return[];
+  const essayFallback=kind==="essay"&&!hasFreshEssays&&candidate?.fallback===true&&Date.now()-Date.parse(published)<=42*24*3600000;
+  if(!(essayFallback||inWindow(published,kind,now)))return[];
   const region=candidate?.region||item.region;
   const section=kind==="essay"?"essays":kind==="article"||kind==="video"?"discoveries":region==="rs"?"rs":region==="brazil"?"brazil":"world";
   const words=wordCount(item.summary||"");
@@ -104,7 +128,8 @@ async function publishStep(userId:string,issueDate:string,candidates:Candidate[]
   if(section!==item.section_key||!item.title?.trim()||!item.why_relevant?.trim())return[];
   return [{...item,url,section_key:section,source_name:candidate?.source_name||proof?.title||item.source_name,published_at:new Date(published).toISOString(),region,summary:item.summary.trim(),why_relevant:item.why_relevant.trim()}];
  });
- const unique=[...new Map(articles.map(item=>[item.url,item])).values()].slice(0,16);
+ const titleKey=(value:string)=>value.normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+ const unique=[...new Map(articles.map(item=>[item.url,item])).values()].filter((item,index,array)=>array.findIndex(other=>titleKey(other.title)===titleKey(item.title))===index).slice(0,16);
  if(!unique.length)throw new Error("Nenhum artigo passou pelas validações de fonte, data e resumo.");
  if(wordCount(result.intro||"")<70||wordCount(result.intro)>100)throw new Error("Abertura fora do limite de 70–100 palavras.");
  const editorials:Record<string,string>={};
@@ -117,13 +142,76 @@ async function publishStep(userId:string,issueDate:string,candidates:Candidate[]
  await db.from("atrito_v2_workflow_runs").update({status:"succeeded",current_step:"published",finished_at:new Date().toISOString(),error_message:null}).eq("user_id",userId).eq("issue_date",issueDate);
  return {editionId:data,articles:unique.length,events:events.length};
 }
+async function syncPersonalAgendaStep(userId:string,issueDate:string){
+ "use step";
+ // Agenda privada: sincronizada isoladamente. Conteúdo nunca é enviado à pesquisa nem ao RSS.
+ const records:Array<{source_key:string;title:string;event_date:string;starts_at:string|null;ends_at:string|null;location:string|null;source:string}>=[];
+ const raw=process.env.ATRI_TO_EVENT_RADAR_MD||"";
+ if(raw.trim()){
+  try{
+   const parsed=JSON.parse(raw);
+   if(Array.isArray(parsed))for(const item of parsed.slice(0,500)){
+    if(typeof item?.title!=="string"||typeof (item.event_date||item.date)!=="string")continue;
+    const date=String(item.event_date||item.date).slice(0,10);
+    if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))continue;
+    records.push({source_key:"md:"+String(item.id||item.title+date),title:item.title.slice(0,240),event_date:date,starts_at:typeof item.starts_at==="string"?item.starts_at:null,ends_at:typeof item.ends_at==="string"?item.ends_at:null,location:typeof item.location==="string"?item.location.slice(0,300):null,source:"private_markdown"});
+   }
+  }catch{/* Source may be Markdown rather than JSON. */}
+ }
+ const icsUrl=process.env.ATRI_TO_ICAL_URL||"";
+ if(icsUrl){
+  try{
+   const url=new URL(icsUrl);
+   const allowed=url.protocol==="https:"&&(url.hostname==="icloud.com"||url.hostname.endsWith(".icloud.com")||url.hostname==="google.com"||url.hostname.endsWith(".google.com"));
+   if(allowed){
+    const response=await fetch(url,{signal:AbortSignal.timeout(12000),headers:{accept:"text/calendar"}});
+    if(response.ok){
+     const text=await response.text();
+     if(text.length<=2_000_000){
+      const lines=text.replace(/\\r?\\n[ \\t]/g,"").split(/\\r?\\n/);
+      let event:any=null;
+      for(const line of lines){
+       if(line==="BEGIN:VEVENT"){event={};continue;}
+       if(line==="END:VEVENT"&&event){
+        const summary=String(event.SUMMARY||"").replace(/\\n/g," ").replace(/\\,/g,",").replace(/\\;/g,";");
+        const start=String(event.DTSTART||"");
+        const dateMatch=start.match(/(\\d{4})(\\d{2})(\\d{2})/);
+        if(summary&&dateMatch){
+         const date=dateMatch[1]+"-"+dateMatch[2]+"-"+dateMatch[3];
+         let starts_at:string|null=null;
+         const timeMatch=start.match(/T(\\d{2})(\\d{2})(\\d{2})?(Z)?$/);
+         if(timeMatch){const iso=date+"T"+timeMatch[1]+":"+timeMatch[2]+":"+(timeMatch[3]||"00")+(timeMatch[4]?"Z":"-03:00");const parsedDate=new Date(iso);if(!Number.isNaN(parsedDate.getTime()))starts_at=parsedDate.toISOString();}
+         records.push({source_key:"ics:"+String(event.UID||summary+date),title:summary.slice(0,240),event_date:date,starts_at,ends_at:null,location:typeof event.LOCATION==="string"?event.LOCATION.replace(/\\,/g,",").slice(0,300):null,source:"ical"});
+        }
+        event=null;continue;
+       }
+       if(!event)continue;
+       const separator=line.indexOf(":");if(separator<1)continue;
+       const key=line.slice(0,separator).split(";")[0].toUpperCase();
+       if(["SUMMARY","DTSTART","DTEND","UID","LOCATION"].includes(key))event[key]=line.slice(separator+1);
+      }
+     }
+    }
+   }
+  }catch(error){console.warn("atrito.private_calendar.sync_unavailable",{kind:"ical",message:error instanceof Error?error.message.slice(0,100):"Unavailable"});}
+ }
+ if(!records.length)return 0;
+ const db=createAdminClient();
+ const unique=[...new Map(records.map(item=>[item.source_key,item])).values()];
+ const {error}=await db.from("atrito_v2_personal_events").upsert(unique.map(item=>({user_id:userId,...item})),{onConflict:"user_id,source_key"});
+ if(error)throw error;
+ return unique.length;
+}
+
 async function failStep(userId:string,issueDate:string,message:string){
  "use step";
  const db=createAdminClient();await db.from("atrito_v2_workflow_runs").update({status:"failed",current_step:"failed",finished_at:new Date().toISOString(),error_message:message.slice(0,500)}).eq("user_id",userId).eq("issue_date",issueDate);
 }
+researchStep.maxRetries = 5;
+
 export async function generateMorningEdition(issueDate:string){
  "use workflow";
  const userId=await ownerStep();const started=await beginStep(userId,issueDate);if(started.skip)return {status:"already_published",issueDate};
- try{const candidates=await collectStep();const result=await researchStep(issueDate,candidates);const published=await publishStep(userId,issueDate,candidates,result);return {status:"published",issueDate,...published};}
+ try{await syncPersonalAgendaStep(userId,issueDate);const candidates=await collectStep(userId);const result=await researchStep(userId,issueDate,candidates);const published=await publishStep(userId,issueDate,candidates,result);return {status:"published",issueDate,...published};}
  catch(error){await failStep(userId,issueDate,error instanceof Error?error.message:"Falha desconhecida");throw error;}
 }

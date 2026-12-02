@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { EditionReader } from "@/components/edition-reader";
+import { getDashboardSnapshot } from "@/lib/dashboard";
 
 export const dynamic = "force-dynamic";
 export default async function HomePage() {
@@ -8,6 +9,7 @@ export default async function HomePage() {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) redirect("/login");
 
+  const dashboard = await getDashboardSnapshot();
   const { data: edition, error } = await supabase.from("atrito_v2_editions")
     .select("id,issue_date,intro,section_editorials,status,edition_articles(section_key,position,article:atrito_v2_articles(id,title,canonical_url,source_name,published_at,region,kind,summary,why_relevant))")
     .eq("user_id", auth.user.id).eq("status", "published")
@@ -41,6 +43,7 @@ export default async function HomePage() {
     personalEvents={(personalEvents ?? []) as any}
     savedIds={(saved ?? []).map((row: any) => row.article_id)}
     readIds={(reads ?? []).map((row: any) => row.article_id)}
+    dashboard={dashboard}
     databaseError={error?.message ?? ""}
   />;
 }

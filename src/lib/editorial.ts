@@ -21,7 +21,13 @@ export const SOURCES = [
   { name: "Quanta Magazine", url: "https://www.quantamagazine.org/feed/", region: "world", kind: "article" },
   { name: "The Pragmatic Engineer", url: "https://newsletter.pragmaticengineer.com/feed", region: "world", kind: "essay" },
   { name: "The Art of Noticing", url: "https://robwalker.substack.com/feed", region: "world", kind: "essay" },
-  { name: "Revista Vida Secreta", url: "https://vidasecreta.substack.com/feed", region: "brazil", kind: "essay" }
+  { name: "Revista Vida Secreta", url: "https://vidasecreta.substack.com/feed", region: "brazil", kind: "essay" },
+  { name: "The Intercept Brasil", url: "https://www.intercept.com.br/feed/", region: "brazil", kind: "news" },
+  { name: "Resumen Latinoamericano", url: "https://www.resumenlatinoamericano.org/feed/", region: "latin_america", kind: "news" },
+  { name: "BBC News Brasil", url: "https://feeds.bbci.co.uk/portuguese/rss.xml", region: "brazil", kind: "news" },
+  { name: "Jornal Relevo", url: "https://jornalrelevo.com/feed/", region: "brazil", kind: "article" },
+  { name: "Noahpinion", url: "https://www.noahpinion.blog/feed", region: "world", kind: "essay" },
+  { name: "Leandra Poloni", url: "https://leandrapoloni.substack.com/feed", region: "brazil", kind: "essay" }
 ] as const;
 
 export const CREATORS = [

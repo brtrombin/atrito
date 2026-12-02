@@ -27,3 +27,14 @@
 .archive-entry h2{font:500 27px/1.2 var(--serif);margin:9px 0}
 .archive-entry h2 a{text-decoration:none}
 @media(max-width:600px){.mast-actions{gap:10px}.mast-actions a,.mast-actions button{font-size:8px}.settings-actions{flex-wrap:wrap}}
+
+.dashboard{margin:24px 0 30px;padding:16px 0 20px;border-bottom:1px solid var(--line)}
+.dashboard-heading{display:flex;justify-content:space-between;gap:15px;align-items:center;margin-bottom:14px}
+.dashboard-updated{font:9px var(--mono);text-transform:uppercase;color:var(--muted);letter-spacing:.06em}
+.dashboard-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.metric-card{border-left:1px solid var(--line);padding:3px 10px 4px}
+.metric-label{font:9px var(--mono);color:var(--accent);text-transform:uppercase;letter-spacing:.08em}
+.metric-value{font:500 24px/1.2 var(--serif);margin:7px 0}
+.metric-detail{font:11px/1.4 var(--sans);color:var(--muted);min-height:44px}
+.metric-card a{display:block;font:8px var(--mono);color:var(--muted);margin-top:10px;text-decoration:none}
+@media(max-width:700px){.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.metric-value{font-size:21px}}

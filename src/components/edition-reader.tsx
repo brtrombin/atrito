@@ -12,7 +12,9 @@ const names:Record<SectionKey,string> = {rs:"Rio Grande do Sul",brazil:"Brasil",
 function dateLabel(value:string) { return new Intl.DateTimeFormat("pt-BR",{day:"2-digit",month:"short",timeZone:"America/Sao_Paulo"}).format(new Date(value.length===10?value+"T12:00:00":value)); }
 function kindLabel(kind:string) { return ({news:"Notícia",essay:"Ensaio",article:"Artigo",video:"Vídeo"} as Record<string,string>)[kind] ?? "Leitura"; }
 
-export function EditionReader({email,edition,events,personalEvents,savedIds,readIds,databaseError}:any) {
+import { DashboardPanel } from "@/components/dashboard-panel";
+
+export function EditionReader({email,edition,events,personalEvents,savedIds,readIds,dashboard,databaseError}:any) {
   const [active,setActive] = useState<SectionKey|"all">("all");
   const [query,setQuery] = useState("");
   const [saved,setSaved] = useState<Set<string>>(()=>new Set(savedIds));
@@ -48,6 +50,7 @@ export function EditionReader({email,edition,events,personalEvents,savedIds,read
     <header className="mast"><a className="brand" href="/"><span className="mark">a</span><span><span className="brand-name">Atrito</span><br/><span className="eyebrow">Revista pessoal independente</span></span></a><nav className="mast-actions"><a href="/saved">Salvos</a><a href="/archive">Arquivo</a><a href="/settings">Preferências</a><a href="/feed.xml">RSS</a><button onClick={logout} title={email}>Sair</button></nav></header>
     <section className="hero"><div><div className="date">Publicação pessoal · {edition?dateLabel(edition.issue_date):"Edição diária"}</div><h1>Atrito<em>.</em></h1></div><div className="edition-id">{edition?"EDIÇÃO "+edition.issue_date.replaceAll("-","."):"JORNALISMO · CULTURA · IDEIAS"}</div></section>
     <section className="intro"><div className="intro-label">Editorial de abertura</div>{edition?.intro?<p>{edition.intro}</p>:<p className="empty">A próxima edição ainda não foi publicada. Não exibimos conteúdo fictício nem manchetes de demonstração.</p>}</section>
+    <DashboardPanel snapshot={dashboard}/>
     {databaseError?.includes("atrito_v2_")?<div className="notice">O banco da nova versão ainda não foi preparado. A migration 0004 do repositório precisa ser aplicada.</div>:null}
     {notice?<div className="notice" role="status">{notice}</div>:null}
     <nav className="tabs" aria-label="Seções">{sections.map(s=><button key={s.key} className={active===s.key?"active":""} onClick={()=>setActive(s.key)}>{s.label}</button>)}</nav>
