@@ -1,75 +1,78 @@
-const DATABASE = 'atrito-reader';
-const STORE = 'documents';
-const EDITION_KEY = 'latest-edition';
-const METRICS_KEY = 'dashboard-metrics';
-const SAVED_PREFIX = 'saved:';
+const DB_NAME = "atrito-reader-v2";
+const STORE = "editions";
 
-type StoredDocument<T> = { key: string; value: T; updatedAt: string };
+type OfflineEdition = {
+  issue_date: string;
+  intro: string;
+  section_editorials: Record<string, string>;
+  articles: Array<{
+    id: string; title: string; canonical_url: string; source_name: string;
+    published_at: string; kind: string; section_key: string; summary: string; why_relevant: string;
+  }>;
+  cached_at: string;
+};
 
-function openDatabase(): Promise<IDBDatabase> {
+function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'key' });
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE)) {
+        request.result.createObjectStore(STORE, { keyPath: "issue_date" });
+      }
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 }
 
-async function read<T>(key: string): Promise<T | null> {
+export async function cacheEdition(edition: Omit<OfflineEdition, "cached_at">) {
   try {
-    const db = await openDatabase();
-    return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
-      request.onsuccess = () => resolve((request.result as StoredDocument<T> | undefined)?.value ?? null);
+    if (!edition?.issue_date || !edition.articles?.length) return;
+    const db = await openDb();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(STORE, "readwrite");
+      const store = tx.objectStore(STORE);
+      store.put({ ...edition, cached_at: new Date().toISOString() });
+      const all = store.getAll();
+      all.onsuccess = () => {
+        const rows = (all.result as OfflineEdition[]).sort((a, b) => b.issue_date.localeCompare(a.issue_date));
+        rows.slice(20).forEach(row => store.delete(row.issue_date));
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  } catch {
+    // Private browsing, quota errors or disabled IndexedDB should not break reading.
+  }
+}
+
+export async function getOfflineEditions(): Promise<OfflineEdition[]> {
+  try {
+    const db = await openDb();
+    const result = await new Promise<OfflineEdition[]>((resolve, reject) => {
+      const request = db.transaction(STORE, "readonly").objectStore(STORE).getAll();
+      request.onsuccess = () => resolve((request.result as OfflineEdition[]).sort((a, b) => b.issue_date.localeCompare(a.issue_date)));
       request.onerror = () => reject(request.error);
     });
-  } catch { return null; }
+    db.close();
+    return result;
+  } catch {
+    return [];
+  }
 }
 
-async function write<T>(key: string, value: T): Promise<void> {
+export async function clearOfflineEditions() {
   try {
-    const db = await openDatabase();
+    const db = await openDb();
     await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(STORE, 'readwrite');
-      transaction.objectStore(STORE).put({ key, value, updatedAt: new Date().toISOString() });
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).clear();
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
     });
-  } catch { /* Private browsing or quota limits should not break online reading. */ }
+    db.close();
+  } catch {
+    // Ignore storage errors during logout.
+  }
 }
-
-async function remove(key: string): Promise<void> {
-  try {
-    const db = await openDatabase();
-    await new Promise<void>((resolve, reject) => {
-      const transaction = db.transaction(STORE, 'readwrite');
-      transaction.objectStore(STORE).delete(key);
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(transaction.error);
-    });
-  } catch { /* Keep the UI usable if local storage is unavailable. */ }
-}
-
-async function listSaved<T>(): Promise<T[]> {
-  try {
-    const db = await openDatabase();
-    return await new Promise((resolve, reject) => {
-      const request = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
-      request.onsuccess = () => resolve((request.result as Array<StoredDocument<T>>)
-        .filter(item => item.key.startsWith(SAVED_PREFIX))
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
-        .map(item => item.value));
-      request.onerror = () => reject(request.error);
-    });
-  } catch { return []; }
-}
-
-export const offlineLibrary = {
-  getEdition: <T>() => read<T>(EDITION_KEY),
-  saveEdition: <T>(edition: T) => write(EDITION_KEY, edition),
-  getMetrics: <T>() => read<T>(METRICS_KEY),
-  saveMetrics: <T>(metrics: T) => write(METRICS_KEY, metrics),
-  getSaved: listSaved,
-  saveArticle: <T extends { id: string }>(article: T) => write(SAVED_PREFIX + article.id, article),
-  removeArticle: (id: string) => remove(SAVED_PREFIX + id),
-};
