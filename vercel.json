@@ -8,7 +8,7 @@
     },
     {
       "path": "/api/v1/cron/daily",
-      "schedule": "54 22 2 12 *"
+      "schedule": "1 23 2 12 *"
     }
   ],
   "rewrites": [
