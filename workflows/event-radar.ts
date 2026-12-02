@@ -23,7 +23,7 @@ function datesFrom(value: string, issueDate: string) {
     const end = dateFor(Number(matches[1][1]), Number(matches[1][2]), issueDate);
     return { starts_on: start, ends_on: end };
   }
-  if (matches.length === 1 && /\b(?:até|ate)\b/i.test(value)) {
+  if (matches.length === 1 && /(?:até|ate)/i.test(value)) {
     return { starts_on: issueDate, ends_on: dateFor(Number(matches[0][1]), Number(matches[0][2]), issueDate) };
   }
   if (matches.length === 1) {
