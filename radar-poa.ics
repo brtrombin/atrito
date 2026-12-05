@@ -638,4 +638,43 @@ DESCRIPTION:Feira de brechó e marcas independentes. Grátis. Confiança Al
  ta.\nFonte: https://www.instagram.com/garimpaportoalegre/p/DgaPGmPhZ5Y/
 URL:https://www.instagram.com/garimpaportoalegre/p/DgaPGmPhZ5Y/
 END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261206-feira-esquina@atrito
+DTSTAMP:20261205T160402Z
+DTSTART;TZID=America/Sao_Paulo:20261206T110000
+DTEND;TZID=America/Sao_Paulo:20261206T200000
+SUMMARY:Feira Esquina\, 3ª edição
+LOCATION:Esplanada do Auditório Araújo Vianna\, Parque Farroupilha\, Port
+ o Alegre
+DESCRIPTION:Feira de moda independente e arte com expositores\, música e g
+ astronomia.\nFonte: https://araujoviannaoficial.com.br/programacao/feira-e
+ squina/
+URL:https://araujoviannaoficial.com.br/programacao/feira-esquina/
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261209-raio-ultraviolento@atrito
+DTSTAMP:20261205T160402Z
+DTSTART;TZID=America/Sao_Paulo:20261209T180000
+SUMMARY:Abertura: Raio Ultraviolento\, de Jordi Tasso
+LOCATION:Sala Radamés Gnatalli\, 4º andar da CCMQ\, Porto Alegre
+DESCRIPTION:Instalação participativa sobre relações de poder no circuit
+ o das artes visuais.\nFonte: https://cultura.rs.gov.br/raio-ultraviolento-
+ de-jordi-tasso-ocupa-a-ccmq-a-partir-de-dezembro
+URL:https://cultura.rs.gov.br/raio-ultraviolento-de-jordi-tasso-ocupa-a-ccm
+ q-a-partir-de-dezembro
+END:VEVENT
+BEGIN:VEVENT
+UID:radarpoa-20261210-atelie-campana@atrito
+DTSTAMP:20261205T160402Z
+DTSTART;TZID=America/Sao_Paulo:20261210T180000
+SUMMARY:Abertura: Ateliê Temporário Campana
+LOCATION:Espaço Vitrine CCMQ + RS Criativo\, térreo\, Rua dos Andradas\, 
+ 736\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Laura Amaral abre os bastidores de um ateliê
+  de costura e reaproveitamento de materiais.\nFonte: https://cultura.rs.go
+ v.br/atelie-temporario-campana-apresenta-processos-de-criacao-artesanal-na
+ -ccmq
+URL:https://cultura.rs.gov.br/atelie-temporario-campana-apresenta-processos
+ -de-criacao-artesanal-na-ccmq
+END:VEVENT
 END:VCALENDAR
