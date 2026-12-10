@@ -677,4 +677,97 @@ DESCRIPTION:Entrada gratuita. Laura Amaral abre os bastidores de um ateliê
 URL:https://cultura.rs.gov.br/atelie-temporario-campana-apresenta-processos
  -de-criacao-artesanal-na-ccmq
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-287c0eb2-4922-50e5-93ea-3aa88592212d@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261210T210000
+DTEND;TZID=America/Sao_Paulo:20261210T234500
+SUMMARY:Ocidente Acústico: Frank Jorge\, Pata de Elefante e Martin e Os Ma
+ rtírios
+LOCATION:Bar Ocidente\, Porto Alegre
+DESCRIPTION:Música local. Ingressos anunciados de R$ 35 a R$ 70\; disponib
+ ilidade na bilheteria.
+URL:https://www.sympla.com.br/evento/frank-jorge-pata-de-elefante-martin-e-
+ os-martirios-ocidente-acustico/3650868
+X-RADAR-KEY:ocidente-acustico-frank-jorge-pata-martin-2026
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-c845e6a8-b96d-5e29-8bce-d1a766374c0f@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261211T200000
+SUMMARY:Gaby Amarantos — Rock Doido
+LOCATION:Opinião\, Rua José do Patrocínio\, 834\, Porto Alegre
+DESCRIPTION:Show da turnê Rock Doido. Consulte valor e disponibilidade na 
+ bilheteria.
+URL:https://useayon.com/eventos/e/gaby-amarantos-em-porto-alegre-11-12-2026
+X-RADAR-KEY:gaby-amarantos-rock-doido-opiniao-2026
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-90ca6137-9275-59e9-866b-2b44537cc861@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T140000
+DTEND;TZID=America/Sao_Paulo:20261212T190000
+SUMMARY:Feira Iberê
+LOCATION:Fundação Iberê\, Av. Padre Cacique\, 2000\, Porto Alegre
+DESCRIPTION:Feira gratuita de arte\, design e moda independente. Oficinas t
+ êm inscrição separada.
+URL:https://www.instagram.com/p/DgsSPw1EZMm/
+X-RADAR-KEY:feira-ibere-2026-edicao-dezembro-sabado
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-553dfe2d-9ac0-5a4f-aa24-1a12f8c14d46@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T150000
+DTEND;TZID=America/Sao_Paulo:20261212T170000
+SUMMARY:Bordados de Memória: Fotografias em Transformação
+LOCATION:Fundação Iberê\, Av. Padre Cacique\, 2000\, Porto Alegre
+DESCRIPTION:Oficina inspirada em Agnès Varda. Levar uma foto própria. O E
+ ducativo indica formulário\; disponibilidade não confirmada.
+URL:https://iberecamargo.org.br/programa_tipo/educativo/
+X-RADAR-KEY:bordados-de-memoria-ibere-2026-dezembro
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-05d3af09-d938-56b0-895c-c4546c06fdad@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261213T140000
+DTEND;TZID=America/Sao_Paulo:20261213T190000
+SUMMARY:Feira Iberê
+LOCATION:Fundação Iberê\, Av. Padre Cacique\, 2000\, Porto Alegre
+DESCRIPTION:Feira gratuita de arte\, design e moda independente. Oficinas t
+ êm inscrição separada.
+URL:https://www.instagram.com/p/DgsSPw1EZMm/
+X-RADAR-KEY:feira-ibere-2026-edicao-dezembro-domingo
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-578c8ba3-0420-5417-aa61-5ef5e4907a5b@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261213T110000
+DTEND;TZID=America/Sao_Paulo:20261213T200000
+SUMMARY:Festival Jambu: Feira de Artes Visuais
+LOCATION:Casa Jambu\, Passeio Primavera do Viaduto Otávio Rocha\, Porto Al
+ egre
+DESCRIPTION:Feira de arte autoral com 30 expositores. O festival também an
+ uncia oficinas e música ao vivo.
+URL:https://viadutootaviorocha.com.br/evento/festival-jambu-de-artes/
+X-RADAR-KEY:festival-jambu-feira-de-artes-2026
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-5e0fe925-af0d-5f16-89c4-e14824a48e53@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261214T200000
+SUMMARY:Erick Endres | 2ª Maluca
+LOCATION:Teatro de Câmara Túlio Piva\, Rua da República\, 575\, Porto Al
+ egre
+DESCRIPTION:Espetáculo de humor. A programação tem link para a bilheteri
+ a.
+URL:https://destinopoa.com.br/evento/erick-endres/
+X-RADAR-KEY:erick-endres-segunda-maluca-tulio-piva-2026
+DTSTAMP:20261210T015529Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
