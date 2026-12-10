@@ -770,4 +770,34 @@ X-RADAR-KEY:erick-endres-segunda-maluca-tulio-piva-2026
 DTSTAMP:20261210T015529Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-061a33e7-be42-5207-9ef2-a5c45abfa867@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261218T140000
+DTEND;TZID=America/Sao_Paulo:20261218T200000
+SUMMARY:OPEN Select — Feira de Natal no Instituto Ling
+LOCATION:Instituto Ling\, Rua João Caetano\, 440\, Três Figueiras\, Porto
+  Alegre
+DESCRIPTION:Entrada franca. Mais de 30 expositores de design independente: 
+ moda\, joalheria\, decoração\, aromas e gastronomia.
+URL:https://guaiba.com.br/open-select-reune-design-autoral-e-experiencias-d
+ e-natal-no-instituto-ling/
+X-RADAR-KEY:open-select-natal-instituto-ling-2026-sexta
+DTSTAMP:20261210T021636Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-0eb1d6e2-14d3-5f1a-9c11-bd0dd395e89a@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T120000
+DTEND;TZID=America/Sao_Paulo:20261219T200000
+SUMMARY:OPEN Select — Feira de Natal no Instituto Ling
+LOCATION:Instituto Ling\, Rua João Caetano\, 440\, Três Figueiras\, Porto
+  Alegre
+DESCRIPTION:Entrada franca. Mais de 30 expositores de design independente: 
+ moda\, joalheria\, decoração\, aromas e gastronomia.
+URL:https://guaiba.com.br/open-select-reune-design-autoral-e-experiencias-d
+ e-natal-no-instituto-ling/
+X-RADAR-KEY:open-select-natal-instituto-ling-2026-sabado
+DTSTAMP:20261210T021636Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
