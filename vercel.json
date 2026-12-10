@@ -16,5 +16,10 @@
       "source": "/feed.xml",
       "destination": "/api/feed"
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "radar-calendario": false
+    }
+  }
 }
