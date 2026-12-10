@@ -800,4 +800,41 @@ X-RADAR-KEY:open-select-natal-instituto-ling-2026-sabado
 DTSTAMP:20261210T021636Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-de0d18da-496b-5ad3-974d-9d875b65ecd0@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261210T190000
+SUMMARY:Samba de aniversário do Brasco — Volto Pra Te Ver
+LOCATION:Mercado Brasco Bom Fim\, Rua Fernandes Vieira\, 286\, Porto Alegre
+DESCRIPTION:Show de aniversário do Mercado Brasco com o grupo Volto Pra Te
+  Ver. O anúncio não informa valor de entrada.
+URL:https://www.instagram.com/p/Dgs4Uz3hIr7/
+X-RADAR-KEY:samba-brasco-bom-fim-aniversario-20261210
+DTSTAMP:20261210T103516Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-1f4cc026-1573-5301-9151-f3fa8490501e@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261213T150000
+SUMMARY:Cine Iberê: Paula Gaitán filma Agnès Varda e Lygia Pape
+LOCATION:Fundação Iberê\, Avenida Padre Cacique\, 2000\, Porto Alegre
+DESCRIPTION:Sessão gratuita\, com senhas a partir das 14h30. Exibição de
+  A chuva no meu jardim e Lygiapape\, com conversa após a sessão.
+URL:https://iberecamargo.org.br/cine-ibere-exibe-documentarios-de-paula-gai
+ tan-sobre-agnes-varda-e-lygia-pape/
+X-RADAR-KEY:cine-ibere-paula-gaitan-varda-lygia-20261213
+DTSTAMP:20261210T103516Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-f0b5edb5-6c4e-5640-b96f-176aa110d40f@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T210000
+SUMMARY:Valéria Barcellos — Ela
+LOCATION:Bar Opinião\, Rua José do Patrocínio\, 834\, Porto Alegre
+DESCRIPTION:Show de Valéria Barcellos no Bar Opinião. Consulte a bilheter
+ ia para preços e disponibilidade.
+URL:https://agenda.poa.br/evento/valeria-barcellos-ela-161226-50129382
+X-RADAR-KEY:valeria-barcellos-ela-opiniao-20261216
+DTSTAMP:20261210T103516Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
