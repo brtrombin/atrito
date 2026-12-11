@@ -865,4 +865,17 @@ X-RADAR-KEY:tassia-reis-encerramento-cinema-negro-em-acao-2026-12-13
 DTSTAMP:20261211T102928Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-8ec0fcc6-64b1-5977-b53a-a82c35844b15@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T110000
+DTEND;TZID=America/Sao_Paulo:20261212T190000
+SUMMARY:Feira Delas
+LOCATION:Espaço Nave\, Rua Felipe Camarão\, 681\, Porto Alegre
+DESCRIPTION:Feira de artes gráficas\, brechós e vinil no Bom Fim. Valor d
+ e entrada não publicado no anúncio.
+URL:https://www.instagram.com/p/DgwCvTXH_wh/
+X-RADAR-KEY:feira-delas-espaco-nave-2026-12-12
+DTSTAMP:20261211T103056Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
