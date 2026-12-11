@@ -837,4 +837,32 @@ X-RADAR-KEY:valeria-barcellos-ela-opiniao-20261216
 DTSTAMP:20261210T103516Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-5e66b7bd-6ad8-5fa9-b6f9-c67b8c192307@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T200000
+SUMMARY:Ainda Tróia: Convém se proteger do sol
+LOCATION:Theatro São Pedro\, Praça Marechal Deodoro\, Porto Alegre
+DESCRIPTION:Peça do Coletivo Errática com direção de Jezebel De Carli. 
+ Ingressos de R$ 10 a R$ 50. Luzes estroboscópicas.
+URL:https://cultura.rs.gov.br/theatro-sao-pedro-recebe-unica-apresentacao-d
+ o-espetaculo-ainda-troia-convem-se-proteger-do-sol-neste-sabado-12
+X-RADAR-KEY:ainda-troia-coletivo-erratica-theatro-sao-pedro-2026-12-12
+DTSTAMP:20261211T102928Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-6ed9c125-7155-517c-970e-57f6811f2caf@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261213T190000
+SUMMARY:Tássia Reis e homenagem a Zezé Motta
+LOCATION:Teatro Simões Lopes Neto\, Multipalco Eva Sopher\, Rua Riachuelo\
+ , 1089\, Porto Alegre
+DESCRIPTION:Encerramento do Festival Cinema Negro em Ação\, com show de T
+ ássia Reis\, homenagem a Zezé Motta e premiação. Entrada gratuita\, su
+ jeita à lotação.
+URL:https://cultura.rs.gov.br/larissa-luz-e-tassia-reis-sao-destaques-da-pr
+ ogramacao-musical-do-festival-cinema-negro-em-acao
+X-RADAR-KEY:tassia-reis-encerramento-cinema-negro-em-acao-2026-12-13
+DTSTAMP:20261211T102928Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
