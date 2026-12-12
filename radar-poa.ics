@@ -878,4 +878,58 @@ X-RADAR-KEY:feira-delas-espaco-nave-2026-12-12
 DTSTAMP:20261211T103056Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-22561c54-046b-59f6-80f8-a96d64459051@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261213T110000
+DTEND;TZID=America/Sao_Paulo:20261213T150000
+SUMMARY:Saldo da Mescla Cerâmica
+LOCATION:Mescla Cerâmica\, Rua Azevedo Sodré\, 98\, Passo d’Areia\, Por
+ to Alegre
+DESCRIPTION:Venda de amostras e peças com pequenos defeitos enquanto durar
+  o estoque. Leve sacola\; as peças não acompanham embalagem.
+URL:https://www.instagram.com/mesclaceramica/reel/DgyFj8WofMl/
+X-RADAR-KEY:mescla-ceramica-saldo-dezembro-2026
+DTSTAMP:20261212T103147Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-84e022de-42f6-5dc4-9e33-4836d795043c@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T140000
+DTEND;TZID=America/Sao_Paulo:20261212T200000
+SUMMARY:Crafteria na BRITA
+LOCATION:BRITA\, Rua General Lima e Silva\, 1035\, Cidade Baixa\, Porto Ale
+ gre
+DESCRIPTION:Feira de marcas autorais. A sessão de sábado foi mantida\; a 
+ de domingo foi adiada\, sem nova data confirmada.
+URL:https://www.instagram.com/p/DgyNltjubLF/
+X-RADAR-KEY:crafteria-brita-natal-2026-sabado
+DTSTAMP:20261212T103147Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-4b2ae3a2-d88a-5a2d-baa8-3241e567225b@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T110000
+SUMMARY:Feira Canhota no Menino Deus
+LOCATION:Praça em frente ao Bar do Alexandre\, Menino Deus\, Porto Alegre
+DESCRIPTION:Feira de 50 expositores com programação musical a partir das 
+ 16h.
+URL:https://www.instagram.com/p/DgymzntxUd1/
+X-RADAR-KEY:feira-canhota-bar-do-alexandre-dezembro-2026
+DTSTAMP:20261212T103147Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-cabb2d80-9cf7-507f-b5d2-cbc6dfa3ccc2@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261212T150000
+SUMMARY:Sessão de lançamento: Transpondo Muros
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Centro Hist
+ órico\, Porto Alegre
+DESCRIPTION:Documentário sobre a luta antimanicomial no SUS. Gratuito\, co
+ m retirada de senha no local a partir das 14h30.
+URL:https://www.prefeitura.poa.br/cms/noticias/exposicao-da-pra-fazer-celeb
+ ra-mais-de-30-anos-de-historia-da-saude-mental-em-porto
+X-RADAR-KEY:capitolio-transpondo-muros-lancamento-2026
+DTSTAMP:20261212T103147Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
