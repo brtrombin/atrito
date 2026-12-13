@@ -932,4 +932,112 @@ X-RADAR-KEY:capitolio-transpondo-muros-lancamento-2026
 DTSTAMP:20261212T103147Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-52fff6c5-b838-5dd4-85e4-6cb2a145f050@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261214T100000
+DTEND;TZID=America/Sao_Paulo:20261214T190000
+SUMMARY:A Imagem e a Palavra Entrelaçadas
+LOCATION:Cirandar\, Rua Duque de Caxias\, 1297\, Porto Alegre
+DESCRIPTION:Exposição do curso de Zoravia Bettiol. Entrada gratuita.
+URL:https://destinopoa.com.br/evento/exposicao-a-imagem-e-a-palavra-entrela
+ cadas/
+X-RADAR-KEY:cirandar-imagem-palavra-20261214
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-1540d686-ab6d-5b85-9efa-6a8812bbaa83@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261215T100000
+DTEND;TZID=America/Sao_Paulo:20261215T190000
+SUMMARY:A Imagem e a Palavra Entrelaçadas
+LOCATION:Cirandar\, Rua Duque de Caxias\, 1297\, Porto Alegre
+DESCRIPTION:Exposição do curso de Zoravia Bettiol. Entrada gratuita.
+URL:https://destinopoa.com.br/evento/exposicao-a-imagem-e-a-palavra-entrela
+ cadas/
+X-RADAR-KEY:cirandar-imagem-palavra-20261215
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-3bf5b570-371b-5030-90bb-5e0df4ddba1e@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261215T120000
+DTEND;TZID=America/Sao_Paulo:20261215T210000
+SUMMARY:Feira Sabor Gaúcho de Natal — Cais Embarcadero
+LOCATION:Cais Embarcadero\, Porto Alegre
+DESCRIPTION:Edição da feira de agroindústrias familiares. Valor da entra
+ da não informado na divulgação consultada.
+URL:https://www.sdr.rs.gov.br/feira-sabor-gaucho-de-natal-tera-tres-edicoes
+ -especiais-durante-o-mes-de-dezembro
+X-RADAR-KEY:feira-sabor-gaucho-natal-cais-20261215
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-5342619e-0fdd-59a5-b642-5c8c1a027d5e@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T120000
+DTEND;TZID=America/Sao_Paulo:20261216T210000
+SUMMARY:Feira Sabor Gaúcho de Natal — Cais Embarcadero
+LOCATION:Cais Embarcadero\, Porto Alegre
+DESCRIPTION:Edição da feira de agroindústrias familiares. Valor da entra
+ da não informado na divulgação consultada.
+URL:https://www.sdr.rs.gov.br/feira-sabor-gaucho-de-natal-tera-tres-edicoes
+ -especiais-durante-o-mes-de-dezembro
+X-RADAR-KEY:feira-sabor-gaucho-natal-cais-20261216
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-9b0cb1d0-bd69-5356-bb49-0285d2a8c0b4@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261217T120000
+DTEND;TZID=America/Sao_Paulo:20261217T210000
+SUMMARY:Feira Sabor Gaúcho de Natal — Cais Embarcadero
+LOCATION:Cais Embarcadero\, Porto Alegre
+DESCRIPTION:Edição da feira de agroindústrias familiares. Valor da entra
+ da não informado na divulgação consultada.
+URL:https://www.sdr.rs.gov.br/feira-sabor-gaucho-de-natal-tera-tres-edicoes
+ -especiais-durante-o-mes-de-dezembro
+X-RADAR-KEY:feira-sabor-gaucho-natal-cais-20261217
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-3cca6b6b-4147-5879-afb2-93b2732417bb@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261218T120000
+DTEND;TZID=America/Sao_Paulo:20261218T210000
+SUMMARY:Feira Sabor Gaúcho de Natal — Cais Embarcadero
+LOCATION:Cais Embarcadero\, Porto Alegre
+DESCRIPTION:Edição da feira de agroindústrias familiares. Valor da entra
+ da não informado na divulgação consultada.
+URL:https://www.sdr.rs.gov.br/feira-sabor-gaucho-de-natal-tera-tres-edicoes
+ -especiais-durante-o-mes-de-dezembro
+X-RADAR-KEY:feira-sabor-gaucho-natal-cais-20261218
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-a58ec2eb-a470-53e6-a1d5-40ec7d5b68cd@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T120000
+DTEND;TZID=America/Sao_Paulo:20261219T210000
+SUMMARY:Feira Sabor Gaúcho de Natal — Cais Embarcadero
+LOCATION:Cais Embarcadero\, Porto Alegre
+DESCRIPTION:Edição da feira de agroindústrias familiares. Valor da entra
+ da não informado na divulgação consultada.
+URL:https://www.sdr.rs.gov.br/feira-sabor-gaucho-de-natal-tera-tres-edicoes
+ -especiais-durante-o-mes-de-dezembro
+X-RADAR-KEY:feira-sabor-gaucho-natal-cais-20261219
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-bf9f5ca5-b5ee-50d5-88fd-d300ba82bf00@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T180000
+SUMMARY:Paulinho Cardoso Trio
+LOCATION:Fundação Ecarta\, Av. João Pessoa\, 943\, Porto Alegre
+DESCRIPTION:Show gratuito. Doação de bombons sugerida pela organização.
+URL:https://www.ecarta.org.br/projetos/ecarta-musical/paulinho-cardoso-quar
+ teto/
+X-RADAR-KEY:ecarta-paulinho-cardoso-trio-20261219
+DTSTAMP:20261213T103309Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
