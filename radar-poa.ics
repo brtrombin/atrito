@@ -1040,4 +1040,135 @@ X-RADAR-KEY:ecarta-paulinho-cardoso-trio-20261219
 DTSTAMP:20261213T103309Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-2879dad8-9ded-5975-a233-38fd6c6ec482@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261214T080000
+DTEND;TZID=America/Sao_Paulo:20261214T200000
+SUMMARY:A força da memória: negro em preto e branco
+LOCATION:Museu da UFRGS\, Av. Osvaldo Aranha\, 277\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Fotografias de Irene Santos e imagens do acer
+ vo que ela organizou.
+URL:https://www.sympla.com.br/evento/exposicao-forca-da-memoria-celebracao-
+ dos-20-anos-do-livro-negro-em-preto-e-branco-no-museu-da-ugrgs/3584895
+X-RADAR-KEY:forca-da-memoria-museu-ufrgs-2026-12-14
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-6aa71de2-191a-582f-9f5b-e0b4dda0e2d8@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261215T080000
+DTEND;TZID=America/Sao_Paulo:20261215T200000
+SUMMARY:A força da memória: negro em preto e branco
+LOCATION:Museu da UFRGS\, Av. Osvaldo Aranha\, 277\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Fotografias de Irene Santos e imagens do acer
+ vo que ela organizou.
+URL:https://www.sympla.com.br/evento/exposicao-forca-da-memoria-celebracao-
+ dos-20-anos-do-livro-negro-em-preto-e-branco-no-museu-da-ugrgs/3584895
+X-RADAR-KEY:forca-da-memoria-museu-ufrgs-2026-12-15
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-3f08ba49-84f5-595b-9889-5ba238e888ee@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T080000
+DTEND;TZID=America/Sao_Paulo:20261216T200000
+SUMMARY:A força da memória: negro em preto e branco
+LOCATION:Museu da UFRGS\, Av. Osvaldo Aranha\, 277\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Fotografias de Irene Santos e imagens do acer
+ vo que ela organizou.
+URL:https://www.sympla.com.br/evento/exposicao-forca-da-memoria-celebracao-
+ dos-20-anos-do-livro-negro-em-preto-e-branco-no-museu-da-ugrgs/3584895
+X-RADAR-KEY:forca-da-memoria-museu-ufrgs-2026-12-16
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-0c0a578d-9e76-563a-89af-d4d90dfeabdf@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261217T080000
+DTEND;TZID=America/Sao_Paulo:20261217T200000
+SUMMARY:A força da memória: negro em preto e branco
+LOCATION:Museu da UFRGS\, Av. Osvaldo Aranha\, 277\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Fotografias de Irene Santos e imagens do acer
+ vo que ela organizou.
+URL:https://www.sympla.com.br/evento/exposicao-forca-da-memoria-celebracao-
+ dos-20-anos-do-livro-negro-em-preto-e-branco-no-museu-da-ugrgs/3584895
+X-RADAR-KEY:forca-da-memoria-museu-ufrgs-2026-12-17
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-68bd4570-8fb6-548c-addb-b69ef0ecdddc@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261218T080000
+SUMMARY:A força da memória: negro em preto e branco
+LOCATION:Museu da UFRGS\, Av. Osvaldo Aranha\, 277\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Fotografias de Irene Santos e imagens do acer
+ vo que ela organizou.
+URL:https://www.sympla.com.br/evento/exposicao-forca-da-memoria-celebracao-
+ dos-20-anos-do-livro-negro-em-preto-e-branco-no-museu-da-ugrgs/3584895
+X-RADAR-KEY:forca-da-memoria-museu-ufrgs-2026-12-18
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-70343c5c-09b1-551d-8d6d-ae8ad994ab74@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261214T160000
+SUMMARY:Vasto mundo mudo: A queda da casa de Usher
+LOCATION:Sala Redenção\, Rua Eng. Luiz Englert\, 333\, Campus Centro da U
+ FRGS\, Porto Alegre
+DESCRIPTION:Entrada gratuita.
+URL:https://destinopoa.com.br/evento/mostra-vasto-mundo-mudo/
+X-RADAR-KEY:vasto-mundo-mudo-a-queda-da-casa-de-usher-2026-12-14
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-756a48de-d454-5a07-a883-5e2db0d5550c@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261214T190000
+SUMMARY:Vasto mundo mudo: O inquilino
+LOCATION:Sala Redenção\, Rua Eng. Luiz Englert\, 333\, Campus Centro da U
+ FRGS\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Sessão seguida de conversa.
+URL:https://destinopoa.com.br/evento/mostra-vasto-mundo-mudo/
+X-RADAR-KEY:vasto-mundo-mudo-o-inquilino-2026-12-14
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-057c8144-17a6-5ded-bc50-02ddc5a818cd@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T160000
+SUMMARY:Vasto mundo mudo: Braza dormida
+LOCATION:Sala Redenção\, Rua Eng. Luiz Englert\, 333\, Campus Centro da U
+ FRGS\, Porto Alegre
+DESCRIPTION:Entrada gratuita.
+URL:https://destinopoa.com.br/evento/mostra-vasto-mundo-mudo/
+X-RADAR-KEY:vasto-mundo-mudo-braza-dormida-2026-12-16
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-b40b5591-bed0-5935-930d-3afef68977fa@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T190000
+SUMMARY:Vasto mundo mudo: Uma página de loucura
+LOCATION:Sala Redenção\, Rua Eng. Luiz Englert\, 333\, Campus Centro da U
+ FRGS\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Sessão seguida de conversa.
+URL:https://destinopoa.com.br/evento/mostra-vasto-mundo-mudo/
+X-RADAR-KEY:vasto-mundo-mudo-uma-pagina-de-loucura-2026-12-16
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-06f2a176-ab65-56c9-9770-95673b4c5f15@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T140000
+DTEND;TZID=America/Sao_Paulo:20261219T230000
+SUMMARY:8 anos do Artsy
+LOCATION:Artsy\, Rua General Lima e Silva\, 594\, Cidade Baixa\, Porto Aleg
+ re
+DESCRIPTION:Entrada gratuita. Samba com o Grupo Sambaiáiá\, feira de Nata
+ l e espaço infantil.
+URL:https://www.instagram.com/p/DgvVXL0Gz7A/
+X-RADAR-KEY:artsy-8-anos-2026-12-19
+DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
