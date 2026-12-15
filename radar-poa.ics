@@ -629,14 +629,16 @@ URL:https://www.encontraportoalegre.com.br/sobre/mac-rs-encerra-2026-com-du
 END:VEVENT
 BEGIN:VEVENT
 UID:radarpoa-20261212-4398b54b-c315-5552-81b0-892b6f7b559a@claudia
-DTSTAMP:20261202T221239Z
-DTSTART;TZID=America/Sao_Paulo:20261212T110000
-DTEND;TZID=America/Sao_Paulo:20261212T200000
-SUMMARY:Garimpa Porto Alegre\, 5ª edição
+DTSTAMP:20261215T103250Z
+DTSTART;TZID=America/Sao_Paulo:20261219T110000
+DTEND;TZID=America/Sao_Paulo:20261219T200000
+SUMMARY:Garimpa Porto Alegre
 LOCATION:Vila Flores\, Rua São Carlos\, 753\, Porto Alegre
-DESCRIPTION:Feira de brechó e marcas independentes. Grátis. Confiança Al
- ta.\nFonte: https://www.instagram.com/garimpaportoalegre/p/DgaPGmPhZ5Y/
-URL:https://www.instagram.com/garimpaportoalegre/p/DgaPGmPhZ5Y/
+DESCRIPTION:Entrada gratuita. Feira de moda circular e produção independe
+ nte\, remarcada pela organização.
+URL:https://www.instagram.com/p/DgyIWJOg-wp/
+X-RADAR-KEY:garimpa-vila-flores-20261219
+SEQUENCE:1
 END:VEVENT
 BEGIN:VEVENT
 UID:radarpoa-20261206-feira-esquina@atrito
@@ -1169,6 +1171,86 @@ DESCRIPTION:Entrada gratuita. Samba com o Grupo Sambaiáiá\, feira de Nata
 URL:https://www.instagram.com/p/DgvVXL0Gz7A/
 X-RADAR-KEY:artsy-8-anos-2026-12-19
 DTSTAMP:20261214T103443Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-331c9bec-64dc-51ef-94a8-47f3a3121f43@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261215T150000
+SUMMARY:Entre Fronteiras e Esperanças – Migrações Contemporâneas para
+  a Serra Gaúcha
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Sessão gratuita do documentário de Aloisio Rocha.
+URL:https://www.capitolio.org.br/programacao/?date=2026-12-15&room=&startin
+ g_date=2026-12-10
+X-RADAR-KEY:capitolio-entre-fronteiras-20261215
+DTSTAMP:20261215T103250Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-5bfb9bff-7e24-512b-b87b-234f4894d809@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T150000
+SUMMARY:Entre Fronteiras e Esperanças – Migrações Contemporâneas para
+  a Serra Gaúcha
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Sessão gratuita do documentário de Aloisio Rocha.
+URL:https://www.capitolio.org.br/programacao/?date=2026-12-16&room=&startin
+ g_date=2026-12-10
+X-RADAR-KEY:capitolio-entre-fronteiras-20261216
+DTSTAMP:20261215T103250Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-c03b4009-7770-5757-93d1-85ebc4aa0b9d@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261216T110000
+SUMMARY:Feira Mosaico
+LOCATION:Praça do Multipalco Eva Sopher\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Marcas autorais\, arte\, design\, música e g
+ astronomia.
+URL:https://theatrosaopedro.rs.gov.br/feira-mosaico-6b19b12bceb3d
+X-RADAR-KEY:feira-mosaico-multipalco-20261216
+DTSTAMP:20261215T103250Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-e2b314b4-9944-5844-b026-7238be75ea6c@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T110000
+DTEND;TZID=America/Sao_Paulo:20261219T153000
+SUMMARY:O que cabe em 30×30
+LOCATION:Galeria de Arte do DMAE\, Rua Vinte e Quatro de Outubro\, 200\, Po
+ rto Alegre
+DESCRIPTION:Mostra beneficente da Associação Chico Lisboa. Obras a partir
+  de R$ 250.
+URL:https://destinopoa.com.br/evento/mostra-beneficente-o-que-cabe-em-30x30
+ /
+X-RADAR-KEY:chico-lisboa-30x30-20261219
+DTSTAMP:20261215T103250Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-eaf3684f-c121-5dea-a074-4f955448e597@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261220T140000
+DTEND;TZID=America/Sao_Paulo:20261220T200000
+SUMMARY:Feira Bella Ciao Vira Virou
+LOCATION:Praça Saint Pastous\, Cidade Baixa\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Feira\, show e serigrafia em peças claras tr
+ azidas pelo público.
+URL:https://www.instagram.com/p/DgvPhCwEWdP/
+X-RADAR-KEY:bella-ciao-vira-virou-20261220
+DTSTAMP:20261215T103250Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-830745f6-d077-57b9-93f0-2f5d98a3afeb@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261220T110000
+DTEND;TZID=America/Sao_Paulo:20261220T190000
+SUMMARY:Brick de Desapegos
+LOCATION:Bar Ocidente\, Av. Osvaldo Aranha\, 960\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Feira de brechós no Bom Fim.
+URL:https://www.instagram.com/p/Dg8b0ZnknDO/
+X-RADAR-KEY:brick-de-desapegos-ocidente-20261220
+DTSTAMP:20261215T103250Z
 SEQUENCE:0
 END:VEVENT
 END:VCALENDAR
