@@ -1267,4 +1267,60 @@ X-RADAR-KEY:juliana-linhares-ate-cansar-o-cansaco-tsp-2026-12-18-20h
 DTSTAMP:20261216T103024Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-6fbc94df-35e7-5fdb-81d4-8033ac4d2cef@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261217T163000
+DTEND;TZID=America/Sao_Paulo:20261217T172700
+SUMMARY:Mostra Unisinos de Cinema: Ficção 4
+LOCATION:Cinemateca Capitólio — Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Sessão de curtas de ficção. Entrada franca.
+URL:https://www.capitolio.org.br/eventos/10917/21a-mostra-unisinos-de-cinem
+ a-ficcao-4/
+X-RADAR-KEY:capitolio-21a-mostra-unisinos-ficcao-4
+DTSTAMP:20261217T103240Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-fca41010-dfaa-56a2-89f6-ab808a683185@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261217T190000
+DTEND;TZID=America/Sao_Paulo:20261217T195800
+SUMMARY:Mostra Unisinos de Cinema: Ficção 5
+LOCATION:Cinemateca Capitólio — Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Sessão de curtas de ficção. Entrada franca.
+URL:https://www.capitolio.org.br/eventos/10918/21a-mostra-unisinos-de-cinem
+ a-ficcao-5/
+X-RADAR-KEY:capitolio-21a-mostra-unisinos-ficcao-5
+DTSTAMP:20261217T103240Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-d5c48c78-f4ab-5b85-a7a0-a8daeb8409ad@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T110000
+SUMMARY:Encontro com Romanita Disconzi e lançamento de catálogos
+LOCATION:Auditório do MARGS — Praça da Alfândega\, Porto Alegre
+DESCRIPTION:Conversa da exposição Panorâmica e lançamento de catálogos
+ . Grátis\, 60 lugares por ordem de chegada.
+URL:https://cultura.rs.gov.br/lancamento-de-catalogos-e-conversa-com-artist
+ a-marcam-ultimo-evento-do-ano-no-margs
+X-RADAR-KEY:margs-panoramica-encontro-romanita-catalogo
+DTSTAMP:20261217T103240Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-1551af51-f473-51ed-b323-f71cdd7cbb63@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261220T190000
+SUMMARY:Folhas de Outono: Retrospectiva Aki Kaurismäki
+LOCATION:Cinemateca Capitólio — Rua Demétrio Ribeiro\, 1085\, Porto Ale
+ gre
+DESCRIPTION:Sessão gratuita da retrospectiva. Horário confirmado na progr
+ amação publicada por GZH e Rolê POA Hoje.
+URL:https://www.capitolio.org.br/novidades/10958/cinemateca-capitolio-receb
+ e-mostra-com-18-longas-de-aki-kaurismaki-um-dos-grandes-diretores-do-cinem
+ a-contemporaneo-mundial/
+X-RADAR-KEY:capitolio-kaurismaki-folhas-de-outono-dezembro
+DTSTAMP:20261217T103240Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
