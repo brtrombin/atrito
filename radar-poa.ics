@@ -1323,4 +1323,55 @@ X-RADAR-KEY:capitolio-kaurismaki-folhas-de-outono-dezembro
 DTSTAMP:20261217T103240Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-130f8cd4-91e9-5e2c-86d5-6e8fa828e0b0@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261218T180000
+SUMMARY:Inauguração do Memorial Oliveira Silveira
+LOCATION:CCMQ\, 3º andar\, Rua dos Andradas\, 736\, Porto Alegre
+DESCRIPTION:Entrada gratuita. Apresentação do Grupo Desagravo.
+URL:https://cultura.rs.gov.br/casa-de-cultura-mario-quintana-inaugura-memor
+ ial-dedicado-ao-poeta-oliveira-silveira
+X-RADAR-KEY:memorial-oliveira-silveira-abertura-2026
+DTSTAMP:20261218T102904Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-58042db2-e83d-5151-bf3d-9cadac93e96b@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T190000
+SUMMARY:Crime e Castigo: Retrospectiva Aki Kaurismäki
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Entrada franca. Filme de 1983.
+URL:https://prefeitura.poa.br/smc/noticias/encerramento-do-ano-na-cinematec
+ a-capitolio-tem-classicos-e-retrospectiva-de-filmes
+X-RADAR-KEY:crime-e-castigo-kaurismaki-capitolio-2026
+DTSTAMP:20261218T102904Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-3063da4b-d5bb-5d2d-b33b-bc90eb2b21f4@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261218T190000
+SUMMARY:Os Demônios na Cinemateca Capitólio
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:R$ 16 inteira e R$ 8 meia.
+URL:https://prefeitura.poa.br/smc/noticias/encerramento-do-ano-na-cinematec
+ a-capitolio-tem-classicos-e-retrospectiva-de-filmes
+X-RADAR-KEY:os-demonios-capitolio-20261218
+DTSTAMP:20261218T102904Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-ddf86071-8063-5744-a606-2ff8b0d80b14@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261220T150000
+SUMMARY:Cine Iberê: Glauco do Brasil
+LOCATION:Fundação Iberê Camargo\, Av. Padre Cacique\, 2000\, Porto Alegr
+ e
+DESCRIPTION:Gratuito com retirada de senha 30 minutos antes.
+URL:https://iberecamargo.org.br/glauco-do-brasil-aborda-a-vida-e-a-obra-de-
+ um-dos-maiores-artistas-brasileiros-neste-domingo-no-cine-ibere/
+X-RADAR-KEY:glauco-do-brasil-cine-ibere-2026
+DTSTAMP:20261218T102904Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
