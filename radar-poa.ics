@@ -1374,4 +1374,61 @@ X-RADAR-KEY:glauco-do-brasil-cine-ibere-2026
 DTSTAMP:20261218T102904Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-05d651c8-74a3-52b6-b881-0b4754c9537f@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261219T143000
+SUMMARY:Oficina de cianotipia com Gisele Endres
+LOCATION:Casa Jambu\, loja 28\, Passeio Primavera\, Viaduto Otávio Rocha\,
+  Porto Alegre
+DESCRIPTION:Oficina de processo fotográfico histórico. R$ 130\; inscriç
+ ão no formulário. A organização pede folhas\, flores ou tecido transpa
+ rente.
+URL:https://docs.google.com/forms/d/e/1FAIpQLScPRdeXh3sDmghg_EdlgXSEAC-6eZb
+ lpiO9-BIBqWTihv10DA/viewform
+X-RADAR-KEY:casa-jambu-cianotipia-20261219
+DTSTAMP:20261219T103658Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-af3b7ff8-c371-5dcc-b1b0-2292c4da5771@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261221T110000
+DTEND;TZID=America/Sao_Paulo:20261221T200000
+SUMMARY:42ª Feira de Natal do Bom Fim
+LOCATION:Av. José Bonifácio\, esquina com Av. Oswaldo Aranha\, Porto Aleg
+ re
+DESCRIPTION:Feira de Natal do Bom Fim\, anunciada pelas Feiras da Redençã
+ o.
+URL:https://www.instagram.com/p/DgmzrrfqC3m/
+X-RADAR-KEY:feira-natal-bom-fim-20261221
+DTSTAMP:20261219T103658Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-917735aa-776d-5b53-88fe-9dbf2bcc3eac@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261222T110000
+DTEND;TZID=America/Sao_Paulo:20261222T200000
+SUMMARY:42ª Feira de Natal do Bom Fim
+LOCATION:Av. José Bonifácio\, esquina com Av. Oswaldo Aranha\, Porto Aleg
+ re
+DESCRIPTION:Feira de Natal do Bom Fim\, anunciada pelas Feiras da Redençã
+ o.
+URL:https://www.instagram.com/p/DgmzrrfqC3m/
+X-RADAR-KEY:feira-natal-bom-fim-20261222
+DTSTAMP:20261219T103658Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-7c64dfb7-9a44-5d57-9e40-742d1be8b218@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261223T110000
+DTEND;TZID=America/Sao_Paulo:20261223T200000
+SUMMARY:42ª Feira de Natal do Bom Fim
+LOCATION:Av. José Bonifácio\, esquina com Av. Oswaldo Aranha\, Porto Aleg
+ re
+DESCRIPTION:Feira de Natal do Bom Fim\, anunciada pelas Feiras da Redençã
+ o.
+URL:https://www.instagram.com/p/DgmzrrfqC3m/
+X-RADAR-KEY:feira-natal-bom-fim-20261223
+DTSTAMP:20261219T103658Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
