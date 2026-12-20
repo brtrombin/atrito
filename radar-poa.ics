@@ -642,16 +642,17 @@ SEQUENCE:1
 END:VEVENT
 BEGIN:VEVENT
 UID:radarpoa-20261206-feira-esquina@atrito
-DTSTAMP:20261205T160402Z
-DTSTART;TZID=America/Sao_Paulo:20261206T110000
-DTEND;TZID=America/Sao_Paulo:20261206T200000
+DTSTAMP:20261220T103159Z
+DTSTART;TZID=America/Sao_Paulo:20261220T140000
+DTEND;TZID=America/Sao_Paulo:20261220T210000
 SUMMARY:Feira Esquina\, 3ª edição
 LOCATION:Esplanada do Auditório Araújo Vianna\, Parque Farroupilha\, Port
  o Alegre
-DESCRIPTION:Feira de moda independente e arte com expositores\, música e g
- astronomia.\nFonte: https://araujoviannaoficial.com.br/programacao/feira-e
- squina/
-URL:https://araujoviannaoficial.com.br/programacao/feira-esquina/
+DESCRIPTION:Feira com marcas independentes\, brechós\, artistas\, DJs em v
+ inil e gastronomia. Valor não informado pela casa.
+URL:https://araujoviannaoficial.com.br/programacao/feira-esquina-2/
+X-RADAR-KEY:feira-esquina-terceira-edicao-202612
+SEQUENCE:1
 END:VEVENT
 BEGIN:VEVENT
 UID:radarpoa-20261209-raio-ultraviolento@atrito
@@ -1429,6 +1430,20 @@ DESCRIPTION:Feira de Natal do Bom Fim\, anunciada pelas Feiras da Redençã
 URL:https://www.instagram.com/p/DgmzrrfqC3m/
 X-RADAR-KEY:feira-natal-bom-fim-20261223
 DTSTAMP:20261219T103658Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-024b8e73-7d1f-5f43-b071-b22fa58e1f66@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261220T170000
+SUMMARY:Um Concerto para o Tempo
+LOCATION:Fundação Iberê Camargo\, Av. Padre Cacique\, 2000\, Porto Alegr
+ e
+DESCRIPTION:Entrada gratuita. Quarteto de cordas começa no quarto piso e d
+ esce até o átrio com apresentações a cada 20 minutos.
+URL:https://iberecamargo.org.br/fundacao-ibere-encerra-programacao-2026-com
+ -um-concerto-para-o-tempo/
+X-RADAR-KEY:um-concerto-para-o-tempo-ibere-20261220
+DTSTAMP:20261220T103159Z
 SEQUENCE:0
 END:VEVENT
 END:VCALENDAR
