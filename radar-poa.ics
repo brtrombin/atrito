@@ -1446,4 +1446,45 @@ X-RADAR-KEY:um-concerto-para-o-tempo-ibere-20261220
 DTSTAMP:20261220T103159Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-fa42c8d3-c905-509f-bdff-20cea7dbc846@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261221T180000
+SUMMARY:Lauro | Laurita — abertura
+LOCATION:Museu de Arte do Paço\, Praça Montevidéu\, 10\, Porto Alegre
+DESCRIPTION:Exposição sobre Lauro Ramalho e Laurita Leão\, no encerramen
+ to dos 35 anos do Nuances.
+URL:https://www.brasildefato.com.br/2026/12/17/processo-aberto-do-oi-nois-a
+ qui-traveiz-e-memorial-de-oliveira-silveira-movimentam-a-cultura-no-rs/
+X-RADAR-KEY:lauro-laurita-mapa-abertura-20261221
+DTSTAMP:20261221T102953Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-e9e1904a-45e8-5ab0-ad64-9adda1389dc8@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261222T170000
+DTEND;TZID=America/Sao_Paulo:20261222T230000
+SUMMARY:Encantos de Natal no Parque Harmonia
+LOCATION:Parque Harmonia\, Porto Alegre
+DESCRIPTION:Área gratuita com programação de Natal: feira\, corais e ace
+ ndimento da árvore.
+URL:https://prefeitura.poa.br/gp/noticias/porto-alegre-encantada-tera-atrac
+ oes-ineditas-de-natal-e-festa-de-reveillon-no-harmonia
+X-RADAR-KEY:encantos-de-natal-harmonia-20261222
+DTSTAMP:20261221T102953Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-d0b7ad63-ab83-5245-910a-3ecd73da9a90@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261223T170000
+DTEND;TZID=America/Sao_Paulo:20261223T230000
+SUMMARY:Encantos de Natal no Parque Harmonia
+LOCATION:Parque Harmonia\, Porto Alegre
+DESCRIPTION:Área gratuita com programação de Natal: feira\, corais e ace
+ ndimento da árvore.
+URL:https://prefeitura.poa.br/gp/noticias/porto-alegre-encantada-tera-atrac
+ oes-ineditas-de-natal-e-festa-de-reveillon-no-harmonia
+X-RADAR-KEY:encantos-de-natal-harmonia-20261223
+DTSTAMP:20261221T102953Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
