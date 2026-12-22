@@ -1487,4 +1487,33 @@ X-RADAR-KEY:encantos-de-natal-harmonia-20261223
 DTSTAMP:20261221T102953Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-ca9e2d1b-bcde-546f-a7c2-a9405ea9a58d@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261222T100000
+SUMMARY:Lançamento do Carnaval de Rua de Porto Alegre 2027
+LOCATION:Teatro de Câmara Túlio Piva\, Rua da República\, 575\, Porto Al
+ egre
+DESCRIPTION:Apresentação dos blocos e circuitos de Carnaval de Rua de 202
+ 7.
+URL:https://www.prefeitura.poa.br/gcs/noticias/previsao-de-pautas-terca-fei
+ ra-22-de-dezembro-0
+X-RADAR-KEY:lancamento-carnaval-de-rua-poa-2027-20261222
+DTSTAMP:20261222T103217Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-8fef7cc8-4503-5de2-91e4-d9b27f1734af@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261222T090000
+DTEND;TZID=America/Sao_Paulo:20261222T170000
+SUMMARY:Lauro | Laurita: do escurinho da noite ao brilho dos palcos
+LOCATION:Museu de Arte do Paço\, Praça Montevidéu\, 10\, Porto Alegre
+DESCRIPTION:Exposição gratuita\, com acervo pessoal de Lauro Ramalho. Vis
+ itação anunciada de 22/12 a 12/2\, segunda a sexta\; conferir horários 
+ de feriados.
+URL:https://prefeitura.poa.br/smc/noticias/exposicao-celebra-os-35-anos-de-
+ historia-do-grupo-nuances-com-acervo-de-lauro-ramalho
+X-RADAR-KEY:lauro-laurita-mapa-20261222
+DTSTAMP:20261222T103217Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
