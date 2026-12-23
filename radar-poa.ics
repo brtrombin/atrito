@@ -1516,4 +1516,83 @@ X-RADAR-KEY:lauro-laurita-mapa-20261222
 DTSTAMP:20261222T103217Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-4ec283a5-e2db-5658-82a9-a8e6d83f5df5@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261223T180000
+DTEND;TZID=America/Sao_Paulo:20261223T220000
+SUMMARY:Um Passeio na Primavera
+LOCATION:Calçada do Passeio Primavera\, Viaduto Otávio Rocha
+DESCRIPTION:Música\, DJs\, arte e gastronomia. Gratuito\; transferido se c
+ hover.
+URL:https://viadutootaviorocha.com.br/evento/vor-serie-408ffbd066188e4b7715
+ f3c79e868a52-20261223180000/
+X-RADAR-KEY:passeio-primavera-viaduto-20261223
+DTSTAMP:20261223T103255Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-6e381bfb-1f98-59b2-ac71-734095cf9fc5@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261223T190000
+DTEND;TZID=America/Sao_Paulo:20261223T220000
+SUMMARY:Estação Outono Cultural
+LOCATION:Passeio Outono\, Viaduto Otávio Rocha
+DESCRIPTION:Música com artistas locais e participação dos estabeleciment
+ os do passeio. Confirme antes de sair se houver chuva.
+URL:https://viadutootaviorocha.com.br/evento/vor-serie-2b88eeff745bd21570a9
+ b3f3445051db-20261223190000/
+X-RADAR-KEY:estacao-outono-viaduto-20261223
+DTSTAMP:20261223T103255Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-39a76e02-84ca-5dfc-abea-9bd9981b443f@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261225T150000
+DTEND;TZID=America/Sao_Paulo:20261225T220000
+SUMMARY:Natal do Arvo
+LOCATION:Arvo Bar\, Passeio Inverno\, Viaduto Otávio Rocha
+DESCRIPTION:Pagode do Ronaldo e DJ Nuts na calçada do Arvo Bar.
+URL:https://viadutootaviorocha.com.br/evento/vor-serie-068cdc4a0051fc15155b
+ caba952624a9-20261225150000/
+X-RADAR-KEY:natal-arvo-viaduto-20261225
+DTSTAMP:20261223T103255Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-c45ae8bc-c4a1-500e-ab76-7155c7f55b25@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261226T190000
+DTEND;TZID=America/Sao_Paulo:20261226T220000
+SUMMARY:Samba Feijão com Arroz
+LOCATION:Açores Bar\, Passeio Inverno\, Viaduto Otávio Rocha
+DESCRIPTION:Roda de samba no Açores Bar\, loja 25.
+URL:https://viadutootaviorocha.com.br/evento/vor-serie-c6db6882421fbd1786b9
+ 9de196f99fe0-20261226190000/
+X-RADAR-KEY:feijao-com-arroz-acores-20261226
+DTSTAMP:20261223T103255Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-d1c678c1-4439-586a-be94-74ddd5e71449@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261228T190000
+DTEND;TZID=America/Sao_Paulo:20261228T220000
+SUMMARY:Samba do CLT
+LOCATION:Povoada Centro\, Passeio Verão\, Viaduto Otávio Rocha
+DESCRIPTION:Roda do Samba de Rolê na calçada do Povoada Centro\, loja 7.
+URL:https://viadutootaviorocha.com.br/evento/samba-do-clt-5/
+X-RADAR-KEY:samba-clt-viaduto-20261228
+DTSTAMP:20261223T103255Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-04d608c3-49e8-5ddd-b84f-e4c3c183db55@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261229T190000
+DTEND;TZID=America/Sao_Paulo:20261229T220000
+SUMMARY:Samba da Escadaria — Grupo Puro Asthral
+LOCATION:Tutti Giorni\, escadaria do Viaduto Otávio Rocha
+DESCRIPTION:Roda prevista a partir das 19h. Abertura do bar às 18h.
+URL:https://viadutootaviorocha.com.br/evento/vor-serie-fae781e1d1c151f2ae1b
+ 1ef21ed9169d-20261229000000/
+X-RADAR-KEY:samba-escadaria-viaduto-20261229
+DTSTAMP:20261223T103255Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
