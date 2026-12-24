@@ -1560,15 +1560,15 @@ END:VEVENT
 BEGIN:VEVENT
 UID:radar-c45ae8bc-c4a1-500e-ab76-7155c7f55b25@radar-poa
 DTSTART;TZID=America/Sao_Paulo:20261226T190000
-DTEND;TZID=America/Sao_Paulo:20261226T220000
 SUMMARY:Samba Feijão com Arroz
 LOCATION:Açores Bar\, Passeio Inverno\, Viaduto Otávio Rocha
-DESCRIPTION:Roda de samba no Açores Bar\, loja 25.
+DESCRIPTION:Roda de samba no Açores Bar\, loja 25. Término e valor não i
+ nformados na descrição do organizador.
 URL:https://viadutootaviorocha.com.br/evento/vor-serie-c6db6882421fbd1786b9
  9de196f99fe0-20261226190000/
 X-RADAR-KEY:feijao-com-arroz-acores-20261226
-DTSTAMP:20261223T103255Z
-SEQUENCE:0
+DTSTAMP:20261224T103007Z
+SEQUENCE:1
 END:VEVENT
 BEGIN:VEVENT
 UID:radar-d1c678c1-4439-586a-be94-74ddd5e71449@radar-poa
@@ -1585,14 +1585,72 @@ END:VEVENT
 BEGIN:VEVENT
 UID:radar-04d608c3-49e8-5ddd-b84f-e4c3c183db55@radar-poa
 DTSTART;TZID=America/Sao_Paulo:20261229T190000
-DTEND;TZID=America/Sao_Paulo:20261229T220000
 SUMMARY:Samba da Escadaria — Grupo Puro Asthral
 LOCATION:Tutti Giorni\, escadaria do Viaduto Otávio Rocha
-DESCRIPTION:Roda prevista a partir das 19h. Abertura do bar às 18h.
+DESCRIPTION:Entrada livre\; roda costuma iniciar às 19h\, bar abre às 18h
+ . Término não divulgado.
 URL:https://viadutootaviorocha.com.br/evento/vor-serie-fae781e1d1c151f2ae1b
  1ef21ed9169d-20261229000000/
 X-RADAR-KEY:samba-escadaria-viaduto-20261229
-DTSTAMP:20261223T103255Z
+DTSTAMP:20261224T103007Z
+SEQUENCE:1
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-16c93cfd-459c-5b55-aa6d-b33d469f8af7@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261224T070000
+DTEND;TZID=America/Sao_Paulo:20261224T130000
+SUMMARY:Feira de Agricultores Ecologistas — véspera de Natal
+LOCATION:Av. José Bonifácio\, entre Osvaldo Aranha e Santa Terezinha\, Po
+ rto Alegre
+DESCRIPTION:Edição especial de fim de ano da FAE. Produtores orgânicos\;
+  levar sacola reutilizável.
+URL:https://www.brasildefato.com.br/2026/12/22/feiras-ecologicas-da-redenca
+ o-em-porto-alegre-funcionarao-em-quatro-datas-no-fim-de-ano/
+X-RADAR-KEY:feira-agricultores-ecologistas-redencao-20261224
+DTSTAMP:20261224T103007Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-2a79183d-7d54-5d2c-be2d-b67f47b56e16@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261226T070000
+DTEND;TZID=America/Sao_Paulo:20261226T130000
+SUMMARY:Feira Ecológica do Bom Fim
+LOCATION:Av. José Bonifácio\, entre Santa Terezinha e Vieira de Castro\, 
+ Porto Alegre
+DESCRIPTION:Feira de produtores ecológicos confirmada no sábado após o N
+ atal.
+URL:https://www.brasildefato.com.br/2026/12/22/feiras-ecologicas-da-redenca
+ o-em-porto-alegre-funcionarao-em-quatro-datas-no-fim-de-ano/
+X-RADAR-KEY:feira-ecologica-bom-fim-20261226
+DTSTAMP:20261224T103007Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-b1e478d7-f7b8-537c-a08c-d55b37479ea5@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261224T100000
+DTEND;TZID=America/Sao_Paulo:20261224T160000
+SUMMARY:MARGS — visitação de véspera
+LOCATION:Museu de Arte do Rio Grande do Sul\, Praça da Alfândega\, Porto 
+ Alegre
+DESCRIPTION:Horário especial de Natal\; último acesso às 15h.
+URL:https://estado.rs.gov.br/veja-como-sera-o-funcionamento-dos-servicos-es
+ taduais-no-natal
+X-RADAR-KEY:margs-expediente-natal-20261224
+DTSTAMP:20261224T103007Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-658ce3a0-4353-5d43-b8af-0315b5d1274d@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261226T100000
+DTEND;TZID=America/Sao_Paulo:20261226T190000
+SUMMARY:MuseCom — visitação pós-Natal
+LOCATION:Museu de Comunicação Social Hipólito José da Costa\, Porto Ale
+ gre
+DESCRIPTION:Horário especial após o Natal\; fechado no domingo 27.
+URL:https://cultura.rs.gov.br/espacos-culturais-do-estado-ajustam-horarios-
+ de-funcionamento-durante-as-festividades-de-fim-de-ano
+X-RADAR-KEY:musecom-expediente-natal-20261226
+DTSTAMP:20261224T103007Z
 SEQUENCE:0
 END:VEVENT
 END:VCALENDAR
