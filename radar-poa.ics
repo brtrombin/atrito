@@ -1653,4 +1653,19 @@ X-RADAR-KEY:musecom-expediente-natal-20261226
 DTSTAMP:20261224T103007Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-34934ac2-f89e-5cd5-a98b-c7c5f2f96e04@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261231T190000
+DTEND;TZID=America/Sao_Paulo:20270101T030000
+SUMMARY:Réveillon 2027 no Parque Harmonia
+LOCATION:Parque Harmonia\, Avenida Edvaldo Pereira Paiva\, 63\, Porto Alegr
+ e
+DESCRIPTION:Acesso geral gratuito. Programação com Imperadores do Samba\,
+  Dalaya\, Tchê Guri\, Projota e Os Travessos.
+URL:https://prefeitura.poa.br/gp/noticias/parque-harmonia-recebera-o-reveil
+ lon-2027-com-oito-horas-de-programacao-gratuita
+X-RADAR-KEY:reveillon-harmonia-20261231
+DTSTAMP:20261225T103052Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
