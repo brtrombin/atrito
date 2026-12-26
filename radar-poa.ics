@@ -1668,4 +1668,16 @@ X-RADAR-KEY:reveillon-harmonia-20261231
 DTSTAMP:20261225T103052Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-f1eaee22-4ea8-5464-8788-af2b5942dae2@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261226T190000
+SUMMARY:Catarse Showcase — Nostalgic e Corrêa
+LOCATION:Vague Disco Bar\, Rua Padre Chagas\, 25\, Porto Alegre
+DESCRIPTION:Tour de verão\, trip-hop\, jazz\, dub\, disco\, house e minima
+ l. Preço não confirmado. Agenda TocaOnde reproduz anúncio do evento.
+URL:https://tocaonde.com.br/events/420104-catarse-vague-porto-alegre
+X-RADAR-KEY:catarse-showcase-vague-20261226-1900
+DTSTAMP:20261226T103506Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
