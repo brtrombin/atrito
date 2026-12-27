@@ -1680,4 +1680,17 @@ X-RADAR-KEY:catarse-showcase-vague-20261226-1900
 DTSTAMP:20261226T103506Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-0f72fc57-74e6-5ac0-9bf3-e37921b7b544@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20270102T160000
+DTEND;TZID=America/Sao_Paulo:20270102T183000
+SUMMARY:Chorinho no Viaduto
+LOCATION:Povoada Centro\, loja 7\, Viaduto Otávio Rocha\, Porto Alegre
+DESCRIPTION:Roda de choro ao ar livre. Preço não divulgado.
+URL:https://viadutootaviorocha.com.br/evento/vor-serie-79521502f63e4de3ef59
+ bbfbfb2d2e6e-20270102160000/
+X-RADAR-KEY:chorinho-viaduto-20270102
+DTSTAMP:20261227T102821Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
