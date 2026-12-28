@@ -1718,4 +1718,66 @@ X-RADAR-KEY:pitty-20270320
 DTSTAMP:20261228T021936Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-6105e724-0ee4-5c3a-8eb6-b4400b153462@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20270107T140000
+DTEND;TZID=America/Sao_Paulo:20270107T183000
+SUMMARY:Fundação Iberê — reabertura gratuita
+LOCATION:Fundação Iberê Camargo\, Porto Alegre
+DESCRIPTION:Último acesso às 18h. Exposições de Agnès Varda\, Pedro Es
+ costeguy e Iberê Camargo.
+URL:https://iberecamargo.org.br/exposicoes/atuais/
+X-RADAR-KEY:ibere-reabertura-20270107
+DTSTAMP:20261228T022555Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-9344ec72-fbce-572a-af5c-1d14b8401165@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20270114T190000
+SUMMARY:Contratei um Matador Profissional — Retrospectiva Aki Kaurismäki
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Primeira sessão do filme nesta retrospectiva. Entrada franca.
+URL:https://www.capitolio.org.br/eventos/10927
+X-RADAR-KEY:capitolio-10927-20270114
+DTSTAMP:20261228T022555Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-5a2fb93f-d52d-5a56-b491-ee57dacd943a@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20270115T190000
+SUMMARY:A Vida Boemia — Retrospectiva Aki Kaurismäki
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Primeira sessão do filme nesta retrospectiva. Entrada franca.
+URL:https://www.capitolio.org.br/eventos/10923
+X-RADAR-KEY:capitolio-10923-20270115
+DTSTAMP:20261228T022555Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-b96b5c33-57d1-5820-acf4-c756fcba202c@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20270116T190000
+SUMMARY:O Homem Sem Passado — Retrospectiva Aki Kaurismäki
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Primeira sessão do filme nesta retrospectiva. Entrada franca.
+URL:https://www.capitolio.org.br/eventos/10944
+X-RADAR-KEY:capitolio-10944-20270116
+DTSTAMP:20261228T022555Z
+SEQUENCE:0
+END:VEVENT
+BEGIN:VEVENT
+UID:radar-28e8a8e0-166e-5a4d-8cf3-904343b85147@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20270120T150000
+SUMMARY:Os Leningrad Cowboys vão para a América — Retrospectiva Aki Kau
+ rismäki
+LOCATION:Cinemateca Capitólio\, Rua Demétrio Ribeiro\, 1085\, Porto Alegr
+ e
+DESCRIPTION:Primeira sessão do filme nesta retrospectiva. Entrada franca.
+URL:https://www.capitolio.org.br/eventos/10952
+X-RADAR-KEY:capitolio-10952-20270120
+DTSTAMP:20261228T022555Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
