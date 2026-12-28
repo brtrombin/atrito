@@ -1707,18 +1707,6 @@ DTSTAMP:20261228T021936Z
 SEQUENCE:0
 END:VEVENT
 BEGIN:VEVENT
-UID:radar-707dc325-6914-558c-8b28-e50f5c2328ba@radar-poa
-DTSTART;TZID=America/Sao_Paulo:20270128T210000
-SUMMARY:Summer Reggae — The Wailers e Pato Banton
-LOCATION:Auditório Araújo Vianna\, Porto Alegre
-DESCRIPTION:Dois shows completos. Ingressos pela Sympla. Término não divu
- lgado.
-URL:https://bileto.sympla.com.br/event/129945
-X-RADAR-KEY:summer-reggae-20270128
-DTSTAMP:20261228T021936Z
-SEQUENCE:0
-END:VEVENT
-BEGIN:VEVENT
 UID:radar-c3cac32d-496d-5916-a83f-363679d4f8c2@radar-poa
 DTSTART;TZID=America/Sao_Paulo:20270320T210000
 SUMMARY:Pitty — Nova Turnê 2027
@@ -1727,18 +1715,6 @@ DESCRIPTION:Novo repertório e roteiro. Ingressos pela Sympla. Término nã
  o divulgado.
 URL:https://bileto.sympla.com.br/event/129750
 X-RADAR-KEY:pitty-20270320
-DTSTAMP:20261228T021936Z
-SEQUENCE:0
-END:VEVENT
-BEGIN:VEVENT
-UID:radar-e454370d-96cb-514a-9d1f-1b1c9fa48afc@radar-poa
-DTSTART;TZID=America/Sao_Paulo:20270521T210000
-SUMMARY:CPM 22 — 30 anos
-LOCATION:Auditório Araújo Vianna\, Porto Alegre
-DESCRIPTION:Turnê comemorativa. Ingressos pela Sympla. Término não divul
- gado.
-URL:https://bileto.sympla.com.br/event/132026
-X-RADAR-KEY:cpm-22-20270521
 DTSTAMP:20261228T021936Z
 SEQUENCE:0
 END:VEVENT
