@@ -1780,4 +1780,18 @@ X-RADAR-KEY:capitolio-10952-20270120
 DTSTAMP:20261228T022555Z
 SEQUENCE:0
 END:VEVENT
+BEGIN:VEVENT
+UID:radar-3bfab712-9585-56b7-963a-6addf01a997a@radar-poa
+DTSTART;TZID=America/Sao_Paulo:20261230T190000
+DTEND;TZID=America/Sao_Paulo:20261230T210000
+SUMMARY:Música no Armazém — Jam do Cris Martin
+LOCATION:Armazém Otávio\, Passeio Primavera\, loja 24\, Av. Borges de Med
+ eiros 752\, Porto Alegre
+DESCRIPTION:Jam com músicos da cena porto-alegrense. Valor não divulgado\
+ ; confira com o organizador.
+URL:https://viadutootaviorocha.com.br/evento/musica-no-armazem/
+X-RADAR-KEY:viaduto-armazem-otavio-jam-cris-martin-2026-12-30
+DTSTAMP:20261229T102745Z
+SEQUENCE:0
+END:VEVENT
 END:VCALENDAR
